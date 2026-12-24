@@ -23,7 +23,7 @@ type PdfDoc = Awaited<ReturnType<typeof openPdf>>;
 export function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("grid gap-1.5", className)}>
-      <span className="text-[12px] font-semibold text-muted">{label}</span>
+      <span className="text-xs font-semibold text-muted">{label}</span>
       {children}
     </div>
   );
@@ -36,7 +36,7 @@ export function Stepper({ value, onChange, min, max, step = 1, suffix, ariaLabel
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v)));
   const btn = "u-press grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-surface-2 hover:text-fg disabled:opacity-35";
   return (
-    <div className="inline-flex h-9 items-center gap-0.5 rounded-md border border-border-strong/80 bg-surface px-0.5" dir="ltr">
+    <div className="inline-flex h-9 items-center gap-0.5 rounded-md border border-border-strong bg-surface px-0.5" dir="ltr">
       <button type="button" aria-label="−" className={btn} disabled={value <= min} onClick={() => onChange(clamp(value - step))}><Minus className="size-3.5" /></button>
       <input
         aria-label={ariaLabel}
@@ -44,9 +44,9 @@ export function Stepper({ value, onChange, min, max, step = 1, suffix, ariaLabel
         value={value}
         onChange={(e) => { const n = Number(e.target.value.replace(/[^\d]/g, "")); if (!Number.isNaN(n)) onChange(clamp(n || min)); }}
         onKeyDown={(e) => { if (e.key === "ArrowUp") { e.preventDefault(); onChange(clamp(value + step)); } if (e.key === "ArrowDown") { e.preventDefault(); onChange(clamp(value - step)); } }}
-        className="tabular w-10 bg-transparent text-center text-[13.5px] font-semibold outline-none"
+        className="tabular w-10 bg-transparent text-center text-sm font-semibold outline-none"
       />
-      {suffix && <span className="pe-1 text-[11.5px] text-muted">{suffix}</span>}
+      {suffix && <span className="pe-1 text-xs text-muted">{suffix}</span>}
       <button type="button" aria-label="+" className={btn} disabled={value >= max} onClick={() => onChange(clamp(value + step))}><Plus className="size-3.5" /></button>
     </div>
   );
@@ -133,7 +133,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
   }, [pages, s.perSheet]);
   const cur = sheets[Math.min(sheetIdx, sheets.length - 1)] ?? [];
   const { thumbs, want } = useThumbs(open ? blob : null, kind, doc);
-  useEffect(() => { cur.forEach((n) => want(n)); }, [cur.join(","), doc]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { cur.forEach((n) => want(n)); }, [cur.join(","), doc, blob, open]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSheetIdx(0); }, [which, range, s.perSheet]);
 
   const sheet = sheetIn(s);
@@ -177,10 +177,10 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
       onClose={() => !busy && onClose()}
       wide
       className="w-[min(96vw,1020px)]"
-      title={<span className="flex items-center gap-2"><Printer className="size-4 text-accent" />{t("print.title")} <span className="max-w-[420px] truncate text-[13px] font-normal text-muted" dir="auto">— {name}</span></span>}
+      title={<span className="flex items-center gap-2"><Printer className="size-4 text-accent" />{t("print.title")} <span className="max-w-[420px] truncate text-sm font-normal text-muted" dir="auto">— {name}</span></span>}
       footer={
         <>
-          <span className="me-auto text-[12.5px] text-muted tabular">
+          <span className="me-auto text-xs text-muted tabular">
             {total > 0 && t("print.sheets", { s: sheetCount(total, effective), c: s.copies })}
           </span>
           <Button onClick={onClose} disabled={!!busy}>{t("common.cancel")}</Button>
@@ -193,7 +193,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
     >
       <div className="grid gap-5 md:h-[min(600px,64vh)] md:grid-cols-[340px_1fr]">
         {/* ── Settings (scrolls on its own; the preview stays in view) ── */}
-        <div className="-mx-1 grid content-start gap-4 px-1 pb-1 md:overflow-y-auto">
+        <div className="-mx-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 px-1 pb-1 md:overflow-y-auto">
           <Row label={t("print.printer")}>
             <div className="flex gap-2">
               <Select
@@ -215,7 +215,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
               </Button>
             </div>
             {printer && (
-              <div className="u-rise flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted">
+              <div className="u-rise flex flex-wrap items-center gap-1.5 text-xs text-muted">
                 <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5", printer.offline ? "border-danger/30 bg-danger-soft text-danger" : "border-success/25 bg-success-soft text-success")}>
                   <span className={cn("size-1.5 rounded-full", printer.offline ? "bg-danger" : "bg-success")} />
                   {statusOf(printer)}
@@ -256,9 +256,9 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                   onChange={(e) => setRange(e.target.value)}
                   placeholder={t("print.rangeHint")}
                   aria-invalid={rangeBad}
-                  className="tabular h-9 w-full rounded-md border border-border-strong/80 bg-surface px-3 text-[13.5px] outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:border-danger"
+                  className="tabular h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-sm outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:border-danger"
                 />
-                <div className={cn("mt-1 text-[11.5px]", rangeBad ? "text-danger" : "text-muted")}>{rangeBad ? t("print.rangeBad", { n: numPages }) : t("print.rangeHint")}</div>
+                <div className={cn("mt-1 text-xs", rangeBad ? "text-danger" : "text-muted")}>{rangeBad ? t("print.rangeBad", { n: numPages }) : t("print.rangeHint")}</div>
               </div>
             )}
           </Row>
@@ -270,8 +270,8 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                 value={s.landscape ? "l" : "p"}
                 onChange={(v) => set("landscape", v === "l")}
                 options={[
-                  { value: "p", label: "", icon: <RectangleVertical />, title: t("print.portrait") },
-                  { value: "l", label: "", icon: <RectangleHorizontal />, title: t("print.landscape") },
+                  { value: "p", label: <RectangleVertical className="size-4" />, title: t("print.portrait") },
+                  { value: "l", label: <RectangleHorizontal className="size-4" />, title: t("print.landscape") },
                 ]}
               />
             </Row>
@@ -281,8 +281,8 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                 value={effective.color}
                 onChange={(v) => set("color", v)}
                 options={[
-                  { value: "color", label: "", icon: <span className="size-3.5 rounded-full bg-[conic-gradient(#e5484d,#f5a524,#46a758,#3e63dd,#8e4ec6,#e5484d)]" />, title: t("print.colorOn") },
-                  { value: "mono", label: "", icon: <span className="size-3.5 rounded-full bg-[linear-gradient(90deg,#111_50%,#bbb_50%)]" />, title: t("print.mono") },
+                  { value: "color", label: <span className="size-3.5 rounded-full bg-[conic-gradient(#e5484d,#f5a524,#46a758,#3e63dd,#8e4ec6,#e5484d)]" />, title: t("print.colorOn") },
+                  { value: "mono", label: <span className="size-3.5 rounded-full bg-[linear-gradient(90deg,#111_50%,#bbb_50%)]" />, title: t("print.mono") },
                 ]}
               />
             </Row>
@@ -316,7 +316,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
           </Row>
 
           <div className="rounded-lg border border-border">
-            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="u-press flex w-full items-center justify-between px-3 py-2.5 text-[13px] font-semibold">
+            <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="u-press flex w-full items-center justify-between px-3 py-2.5 text-sm font-semibold">
               {t("print.more")}
               <ChevronDown className={cn("size-4 text-muted transition-transform duration-300 [transition-timing-function:var(--ease-out)]", more && "rotate-180")} />
             </button>
@@ -324,7 +324,6 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
               <div className="u-rise grid gap-4 border-t border-border p-3">
                 <Row label={t("print.perSheet")}>
                   <Segmented
-                    size="sm"
                     className="w-full"
                     value={String(s.perSheet) as "1"}
                     onChange={(v) => set("perSheet", Number(v) as PrintSettings["perSheet"])}
@@ -333,8 +332,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                 </Row>
                 <Row label={t("print.margins")}>
                   <Segmented
-                    size="sm"
-                    className="w-full"
+                    className="w-full [&>button]:gap-1 [&>button]:px-1"
                     value={s.margins}
                     onChange={(v) => set("margins", v)}
                     options={[
@@ -348,13 +346,13 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                   {s.margins === "custom" && (
                     <div className="u-rise grid grid-cols-4 gap-1.5" dir="ltr">
                       {(["↑", "→", "↓", "←"] as const).map((a, i) => (
-                        <label key={a} className="flex h-8 items-center gap-1 rounded-md border border-border-strong/80 bg-surface px-2 text-[12px] text-muted focus-within:border-accent">
+                        <label key={a} className="flex h-8 items-center gap-1 rounded-md border border-border-strong bg-surface px-2 text-xs text-muted focus-within:border-accent">
                           <span>{a}</span>
                           <input
                             inputMode="numeric"
                             value={s.customMm[i]}
                             onChange={(e) => { const v = Math.min(60, Number(e.target.value.replace(/[^\d]/g, "")) || 0); const c = [...s.customMm] as PrintSettings["customMm"]; c[i] = v; set("customMm", c); }}
-                            className="tabular w-full min-w-0 bg-transparent text-center text-[12.5px] font-semibold text-fg outline-none"
+                            className="tabular w-full min-w-0 bg-transparent text-center text-xs font-semibold text-fg outline-none"
                           />
                         </label>
                       ))}
@@ -363,8 +361,7 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                 </Row>
                 <Row label={t("print.scale")}>
                   <Segmented
-                    size="sm"
-                    className="w-full"
+                    className="w-full [&>button]:gap-1 [&>button]:px-1.5"
                     value={s.scaleMode}
                     onChange={(v) => set("scaleMode", v)}
                     options={[
@@ -413,11 +410,11 @@ export function PrintDialog({ open, onClose, blob, kind, name, currentPage = 1 }
                 </div>
               ))}
             </div>
-            <span className="tabular absolute bottom-1.5 end-2 text-[10px] text-black/35" dir="ltr">{s.paper}</span>
+            <span className="tabular absolute bottom-1.5 end-2 text-2xs text-black/35" dir="ltr">{s.paper}</span>
           </div>
           <div className="flex items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-1 shadow-sm" dir="ltr">
             <button type="button" aria-label="‹" disabled={sheetIdx <= 0} onClick={() => setSheetIdx((i) => i - 1)} className="u-press grid size-7 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-30"><ChevronLeft className="size-4" /></button>
-            <span className="tabular min-w-16 text-center text-[12px] font-medium">{Math.min(sheetIdx + 1, sheets.length)} / {sheets.length}</span>
+            <span className="tabular min-w-16 text-center text-xs font-medium">{Math.min(sheetIdx + 1, sheets.length)} / {sheets.length}</span>
             <button type="button" aria-label="›" disabled={sheetIdx >= sheets.length - 1} onClick={() => setSheetIdx((i) => i + 1)} className="u-press grid size-7 place-items-center rounded-full hover:bg-surface-2 disabled:opacity-30"><ChevronRight className="size-4" /></button>
           </div>
         </div>

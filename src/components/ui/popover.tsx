@@ -41,7 +41,7 @@ export function Popover({
       let left = rtl ? rect.right - w : rect.left;
       left = Math.max(8, Math.min(vw - w - 8, left));
       const up = rect.bottom + h + 8 > vh && rect.top - h - 8 > 0;
-      const top = up ? rect.top - h - 6 : rect.bottom + 6;
+      const top = up ? rect.top - h - 4 : rect.bottom + 4;
       setPos({ top, left, width: matchWidth ? w : width, up });
     };
     place();
@@ -87,7 +87,7 @@ export function Popover({
   return createPortal(
     <div
       ref={ref}
-      className={cn("u-pop-in fixed z-[900] rounded-lg border border-border bg-surface text-fg shadow-xl", className)}
+      className={cn("fixed z-[900] rounded-lg border border-border bg-surface text-fg shadow-lg", className)}
       style={{ top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: pos?.width, transformOrigin: pos?.up ? "bottom" : "top", visibility: pos ? "visible" : "hidden" }}
     >
       {children}

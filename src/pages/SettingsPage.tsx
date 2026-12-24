@@ -1,14 +1,14 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { queueOcr, unreadAttachments, useOcr } from "../lib/ocr";
 import {
-  ArrowDownCircle, Database, Download, Eraser, ExternalLink, Info, Keyboard, Languages, Monitor, Moon, Navigation, Palette, RefreshCw, RotateCcw, Sparkles, Sun, Upload, CheckCircle2, AlertTriangle, ChevronDown,
-  FolderOpen, ScanText,
+  ArrowDownCircle, Download, Eraser, ExternalLink, Keyboard, Languages, RefreshCw, RotateCcw, Sparkles, Upload, CheckCircle2, AlertTriangle, ChevronDown,
+  FolderOpen, Minus, Plus, ScanText,
 } from "lucide-react";
 import { cn } from "../lib/cn";
 import { fmtDate, useT, type TKey } from "../lib/i18n";
 import { APP_VERSION, REPO, invoke, isTauri, openUrl, pickFiles } from "../lib/native";
 import {
-  NAV_GROUPS, UNHIDEABLE, ZOOM_STEPS, defaultNav, usePrefs, type Accent, type Backdrop, type Density, type Motion, type NavPos, type NavSize, type NavTone, type Theme,
+  NAV_GROUPS, UNHIDEABLE, ZOOM_STEPS, defaultNav, stepZoom, usePrefs, type Accent, type Density, type Motion, type NavPos, type NavSize, type Theme,
 } from "../lib/prefs";
 import { useData } from "../lib/store";
 import { confirmDialog, toast, useOverlay } from "../lib/ui";
@@ -26,20 +26,30 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
   return (
     <div className="flex flex-col gap-2 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0 md:flex-row md:items-center md:justify-between md:gap-6">
       <div className="min-w-0">
-        <div className="text-[13.5px] font-medium">{label}</div>
-        {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
+        <div className="text-sm font-medium">{label}</div>
+        {hint && <div className="mt-0.5 text-xs text-muted">{hint}</div>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>
   );
 }
 
-const ACCENTS: { v: Accent; c: string }[] = [
-  { v: "green", c: "#2e7d57" },
-  { v: "blue", c: "#2b5fb3" },
-  { v: "orange", c: "#c25e10" },
-  { v: "graphite", c: "#4a5363" },
+const ACCENTS: { v: Accent; c: string; nav: string }[] = [
+  { v: "green", c: "#17694a", nav: "#0f3d2a" },
+  { v: "blue", c: "#2b5fb3", nav: "#14294f" },
+  { v: "orange", c: "#b0520b", nav: "#47230b" },
+  { v: "graphite", c: "#4a5363", nav: "#22272f" },
 ];
+
+/** One option with a small picture of what it does. */
+function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" role="radio" aria-checked={on} onClick={onClick}
+      className={cn("flex items-center gap-2 rounded-md border px-3 py-2 text-sm transition-colors", on ? "border-fg/60 bg-surface-2 font-semibold" : "border-border hover:bg-surface-2")}>
+      {children}
+    </button>
+  );
+}
 
 /** Little pictures of the four bar positions. */
 function PosPreview({ pos }: { pos: NavPos }) {
@@ -48,7 +58,7 @@ function PosPreview({ pos }: { pos: NavPos }) {
   return (
     <span className="relative block h-9 w-14 overflow-hidden rounded-[5px] border border-border-strong bg-bg">
       {pos === "top" && <span className="absolute inset-x-0 top-0 h-2 bg-sidebar" />}
-      {pos === "bottom" && <span className="absolute bottom-1 left-1/2 h-1.5 w-8 -translate-x-1/2 rounded-full bg-sidebar" />}
+      {pos === "bottom" && <span className="absolute bottom-1 left-1/2 h-2 w-8 -translate-x-1/2 rounded-[3px] border border-border-strong/50 bg-surface" />}
       {side && <span className="absolute inset-y-0 w-3 bg-sidebar" style={{ [side]: 0 }} />}
     </span>
   );
@@ -65,7 +75,7 @@ function OcrCard() {
   const unread = useMemo(() => unreadAttachments().length, [docs]);
   return (
     <Card>
-      <CardHeader title={t("ocr.section")} icon={<ScanText />} />
+      <CardHeader title={t("ocr.section")} />
       <CardBody>
         <Row label={t("ocr.auto")} hint={t("ocr.autoHint")}>
           <Switch checked={auto} onChange={(v) => set("autoOcr", v)} aria-label={t("ocr.auto")} />
@@ -115,39 +125,53 @@ export function SettingsPage() {
       <PageHeader title={t("page.settings")} subtitle={t("sub.settings")} />
       <div className="u-stagger grid gap-6 xl:grid-cols-2">
         <Card>
-          <CardHeader title={t("settings.appearance")} icon={<Palette />} />
+          <CardHeader title={t("settings.appearance")} />
           <CardBody>
             <Row label={t("settings.theme")}>
-              <Segmented<Theme> value={p.theme} onChange={(v) => set("theme", v)} options={[{ value: "light", label: t("settings.light"), icon: <Sun /> }, { value: "dark", label: t("settings.dark"), icon: <Moon /> }, { value: "system", label: t("settings.system"), icon: <Monitor /> }]} />
+              <Segmented<Theme> value={p.theme} onChange={(v) => set("theme", v)} options={[{ value: "light", label: t("settings.light") }, { value: "dark", label: t("settings.dark") }, { value: "system", label: t("settings.system") }]} />
             </Row>
             <Row label={t("settings.accent")}>
-              <div role="radiogroup" className="flex gap-2">
+              <div role="radiogroup" aria-label={t("settings.accent")} className="flex flex-wrap gap-2">
                 {ACCENTS.map((a) => (
-                  <button key={a.v} type="button" role="radio" aria-checked={p.accent === a.v} title={t(`accent.${a.v}`)} aria-label={t(`accent.${a.v}`)} onClick={() => set("accent", a.v)}
-                    className={cn("u-press grid size-8 place-items-center rounded-full outline-none ring-offset-2 ring-offset-surface transition-shadow focus-visible:ring-2 focus-visible:ring-ring", p.accent === a.v && "ring-2")}
-                    style={{ background: a.c, ["--tw-ring-color" as string]: a.c }}
-                  >
-                    {p.accent === a.v && <CheckCircle2 className="u-pop size-4 text-white" />}
-                  </button>
+                  <Choice key={a.v} on={p.accent === a.v} onClick={() => set("accent", a.v)}>
+                    <span className="relative flex size-4 items-center justify-center rounded-full border-2" style={{ borderColor: a.c }}>
+                      {p.accent === a.v && <span className="size-2 rounded-full" style={{ background: a.c }} />}
+                    </span>
+                    {t(`accent.${a.v}`)}
+                  </Choice>
                 ))}
               </div>
             </Row>
             <Row label={t("settings.navTone")}>
-              <Segmented<NavTone> value={p.navTone} onChange={(v) => set("navTone", v)} options={[{ value: "dark", label: t("settings.navDark") }, { value: "light", label: t("settings.navLight") }, { value: "accent", label: t("settings.navAccent") }]} />
+              <div role="radiogroup" aria-label={t("settings.navTone")} className="flex flex-wrap gap-2">
+                {([["dark", "settings.navDark"], ["light", "settings.navLight"], ["accent", "settings.navAccent"]] as const).map(([v, label]) => (
+                  <Choice key={v} on={p.navTone === v} onClick={() => set("navTone", v)}>
+                    <span className={cn("h-4 w-6 rounded border border-border", v === "light" ? "bg-white" : v === "accent" && "bg-accent")} style={v === "dark" ? { background: ACCENTS.find((a) => a.v === p.accent)?.nav } : undefined} />
+                    {t(label)}
+                  </Choice>
+                ))}
+              </div>
             </Row>
             <Row label={t("settings.backdrop")}>
-              <Segmented<Backdrop> value={p.backdrop} onChange={(v) => set("backdrop", v)} options={(["none", "paper", "dots", "gradient"] as const).map((v) => ({ value: v, label: t(`backdrop.${v}`) }))} />
+              <div role="radiogroup" aria-label={t("settings.backdrop")} className="grid grid-cols-4 gap-2">
+                {(["none", "paper", "dots", "gradient"] as const).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={p.backdrop === v} onClick={() => set("backdrop", v)}
+                    className={cn("flex w-20 flex-col items-center gap-1.5 rounded-lg border p-1.5 text-xs transition-colors", p.backdrop === v ? "border-accent ring-2 ring-accent/30" : "border-border hover:bg-surface-2")}>
+                    <span className={cn("h-10 w-full rounded-md border border-border bg-canvas", `u-bd-${v}`)} />
+                    {t(`backdrop.${v}`)}
+                  </button>
+                ))}
+              </div>
             </Row>
             <Row label={t("settings.density")}>
               <Segmented<Density> value={p.density} onChange={(v) => set("density", v)} options={(["comfortable", "medium", "compact"] as const).map((v) => ({ value: v, label: t(`density.${v}`) }))} />
             </Row>
             <Row label={t("settings.textSize")} hint="Ctrl + / Ctrl − / Ctrl 0">
-              <div className="flex items-center gap-1 rounded-lg border border-border bg-surface-2 p-0.5" dir="ltr">
-                {ZOOM_STEPS.map((z) => (
-                  <button key={z} type="button" onClick={() => set("zoom", z)} className={cn("u-press tabular h-7 rounded-md px-2 text-[12px] font-medium", p.zoom === z ? "bg-surface text-fg shadow-[0_0_0_1px_var(--border)]" : "text-muted hover:text-fg")}>
-                    {z}%
-                  </button>
-                ))}
+              <div className="flex items-center gap-2">
+                <Button size="icon" variant="ghost" aria-label={t("settings.textSize") + " −"} disabled={p.zoom <= ZOOM_STEPS[0]} onClick={() => stepZoom(-1)}><Minus /></Button>
+                <span key={p.zoom} className="u-pop tabular w-14 text-center text-sm font-semibold" dir="ltr">{p.zoom}%</span>
+                <Button size="icon" variant="ghost" aria-label={t("settings.textSize") + " +"} disabled={p.zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]} onClick={() => stepZoom(1)}><Plus /></Button>
+                {p.zoom !== 100 && <Button size="sm" variant="ghost" onClick={() => stepZoom(0)}>{t("common.reset")}</Button>}
               </div>
             </Row>
             <Row label={t("settings.motion")}>
@@ -160,13 +184,13 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title={t("settings.navigation")} icon={<Navigation />} />
+          <CardHeader title={t("settings.navigation")} />
           <CardBody>
             <Row label={t("settings.navPosition")}>
               <div role="radiogroup" className="flex gap-2">
                 {pos.map((o) => (
                   <button key={o.v} type="button" role="radio" aria-checked={p.nav.position === o.v} onClick={() => moveNav({ position: o.v, size: o.v === "bottom" && p.nav.size === "auto" ? "full" : p.nav.size })}
-                    className={cn("u-press flex flex-col items-center gap-1.5 rounded-lg border p-2 text-[11.5px] transition-colors", p.nav.position === o.v ? "border-accent bg-accent-soft text-accent-strong" : "border-border hover:bg-surface-2")}
+                    className={cn("u-press flex flex-col items-center gap-1.5 rounded-lg border p-2 text-xs transition-colors", p.nav.position === o.v ? "border-accent bg-accent-soft text-accent-strong" : "border-border hover:bg-surface-2")}
                   >
                     <PosPreview pos={o.v} />
                     {t(o.label)}
@@ -181,8 +205,8 @@ export function SettingsPage() {
               <Switch checked={p.nav.pinLast} onChange={(v) => p.setNav({ pinLast: v })} aria-label={t("settings.pinLast")} />
             </Row>
             <div className="border-b border-border py-4">
-              <div className="text-[13.5px] font-medium">{t("settings.hiddenPages")}</div>
-              <div className="mb-3 text-[12px] text-muted">{t("settings.hiddenPagesHint")}</div>
+              <div className="text-sm font-medium">{t("settings.hiddenPages")}</div>
+              <div className="mb-3 text-xs text-muted">{t("settings.hiddenPagesHint")}</div>
               <div className="grid gap-2 sm:grid-cols-2">
                 {NAV_GROUPS.flatMap((g) => g.pages).map((pg) => {
                   const I = PAGE_ICON[pg];
@@ -208,7 +232,7 @@ export function SettingsPage() {
         <OcrCard />
 
         <Card>
-          <CardHeader title={t("settings.data")} icon={<Database />} />
+          <CardHeader title={t("settings.data")} />
           <CardBody>
             <Row label={t("settings.backup")} hint={t("settings.backupHint")}>
               <div className="flex flex-wrap gap-2">
@@ -226,14 +250,14 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <CardHeader title={t("settings.about")} icon={<Info />} />
+          <CardHeader title={t("settings.about")} />
           <CardBody>
             <div className="mb-4 flex items-center gap-4">
               <img src="/app-mark.svg" alt="" className="size-14" />
               <div>
-                <div className="font-display text-[18px] font-bold">UniArchive</div>
-                <div className="text-[12.5px] text-muted">{t("app.tagline")}</div>
-                <div className="tabular text-[12px] text-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</div>
+                <div className="font-display text-lg font-semibold">UniArchive</div>
+                <div className="text-xs text-muted">{t("app.tagline")}</div>
+                <div className="tabular text-xs text-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</div>
               </div>
             </div>
             <Row label={t("settings.autoUpdate")}>
@@ -279,23 +303,23 @@ export function UpdatesPage() {
                 {u.available ? <ArrowDownCircle className="u-pop size-6" /> : <CheckCircle2 className="u-pop size-6" />}
               </span>
               <div className="min-w-0">
-                <div className="text-[12px] text-muted">{t("upd.current")}</div>
-                <div className="tabular text-[22px] font-bold" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</div>
-                <div className="text-[12.5px]">{u.available ? t("upd.available", { v: u.available }) : u.lastChecked ? t("upd.upToDate") : "—"}</div>
-                {u.lastChecked && <div className="text-[11.5px] text-muted">{t("upd.lastChecked", { t: fmtDate(u.lastChecked, lang, { dateStyle: "medium", timeStyle: "short" }) })}</div>}
+                <div className="text-xs text-muted">{t("upd.current")}</div>
+                <div className="tabular text-2xl font-bold" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</div>
+                <div className="text-xs">{u.available ? t("upd.available", { v: u.available }) : u.lastChecked ? t("upd.upToDate") : "—"}</div>
+                {u.lastChecked && <div className="text-xs text-muted">{t("upd.lastChecked", { t: fmtDate(u.lastChecked, lang, { dateStyle: "medium", timeStyle: "short" }) })}</div>}
               </div>
             </CardBody>
             {u.available && latest?.installer && (
               <div className="border-t border-border p-5">
                 {!isTauri ? (
-                  <p className="text-[12.5px] text-muted">{t("upd.desktopOnly")}</p>
+                  <p className="text-xs text-muted">{t("upd.desktopOnly")}</p>
                 ) : !u.download ? (
                   <Button variant="primary" className="w-full" onClick={() => u.downloadLatest()}><Download />{t("upd.download")} v{latest.version}</Button>
                 ) : u.download.phase === "ready" ? (
                   <Button variant="primary" className={cn("w-full", !u.installing && "u-pulse")} loading={u.installing} onClick={() => u.install()}>{!u.installing && <RefreshCw />}{u.installing ? t("upd.installing") : t("upd.install")}</Button>
                 ) : (
                   <div>
-                    <div className="mb-1.5 flex justify-between text-[12px]">
+                    <div className="mb-1.5 flex justify-between text-xs">
                       <span>{u.download.phase === "verifying" ? t("upd.verifying") : t("upd.downloading")}</span>
                       <span className="tabular text-muted" dir="ltr">{(u.download.received / 1048576).toFixed(1)} / {(u.download.total / 1048576).toFixed(1)} MB</span>
                     </div>
@@ -312,12 +336,12 @@ export function UpdatesPage() {
               <CardBody className="flex gap-3">
                 <AlertTriangle className="size-5 shrink-0 text-danger" />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-medium text-danger">{t(`upd.err.${u.error.code}`)}</div>
-                  <button type="button" onClick={() => setShowDetail((s) => !s)} className="mt-1 flex items-center gap-1 text-[12px] text-muted hover:text-fg">
+                  <div className="text-sm font-medium text-danger">{t(`upd.err.${u.error.code}`)}</div>
+                  <button type="button" onClick={() => setShowDetail((s) => !s)} className="mt-1 flex items-center gap-1 text-xs text-muted hover:text-fg">
                     <ChevronDown className={cn("size-3.5 transition-transform", showDetail && "rotate-180")} />
                     {t("common.details")}
                   </button>
-                  {showDetail && <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-surface-2 p-2 text-[11px] whitespace-pre-wrap" dir="ltr">{u.error.detail}</pre>}
+                  {showDetail && <pre className="mt-2 max-h-40 overflow-auto rounded-md bg-surface-2 p-2 text-2xs whitespace-pre-wrap" dir="ltr">{u.error.detail}</pre>}
                   {(u.error.code === "install" || u.error.code === "installCancelled") && (
                     <div className="mt-3 flex flex-wrap gap-2">
                       <Button size="sm" variant="primary" onClick={() => u.install()}><RefreshCw />{t("upd.retryInstall")}</Button>
@@ -338,18 +362,18 @@ export function UpdatesPage() {
           {u.checking && !u.releases.length ? (
             <div className="flex flex-col gap-3 p-5">{[0, 1, 2].map((i) => <div key={i} className="u-skel h-20" />)}</div>
           ) : u.releases.length === 0 ? (
-            <p className="p-8 text-center text-[13px] text-muted">{u.lastChecked ? t("upd.noReleases") : t("upd.check")}</p>
+            <p className="p-8 text-center text-sm text-muted">{u.lastChecked ? t("upd.noReleases") : t("upd.check")}</p>
           ) : (
             <ul className="u-stagger divide-y divide-border">
               {u.releases.map((r, i) => (
                 <li key={r.version} className="p-5">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="tabular text-[15px] font-semibold" dir="ltr">v{r.version}</span>
+                    <span className="tabular text-base font-semibold" dir="ltr">v{r.version}</span>
                     {i === 0 && <Badge tone="accent">{t("upd.latest")}</Badge>}
                     {r.version === APP_VERSION && <Badge tone="success">{t("upd.installed")}</Badge>}
-                    <span className="ms-auto text-[12px] text-muted">{r.publishedAt ? fmtDate(r.publishedAt.slice(0, 10), lang) : ""}</span>
+                    <span className="ms-auto text-xs text-muted">{r.publishedAt ? fmtDate(r.publishedAt.slice(0, 10), lang) : ""}</span>
                   </div>
-                  <div className="text-[13px] leading-relaxed whitespace-pre-wrap text-muted" dir="auto">{r.notes || "—"}</div>
+                  <div className="text-sm leading-relaxed whitespace-pre-wrap text-muted" dir="auto">{r.notes || "—"}</div>
                 </li>
               ))}
             </ul>

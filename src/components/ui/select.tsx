@@ -92,14 +92,14 @@ export function Select<V extends string = string>({
         onClick={() => setOpen((o) => !o)}
         onKeyDown={onKey}
         className={cn(
-          "u-press group flex w-full items-center gap-2 rounded-md border border-border-strong/80 bg-surface px-3 text-start text-sm text-fg outline-none hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-50",
-          open && "border-accent ring-2 ring-ring/40",
-          size === "sm" ? "h-8 text-[13px]" : "h-9",
+          "group flex w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-start text-sm text-fg outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-not-allowed disabled:opacity-50",
+          open && "border-accent ring-2 ring-ring/30",
+          size === "sm" ? "h-8 text-sm" : "h-9",
           className,
         )}
       >
         {current?.icon && <span className="shrink-0 [&_svg]:size-4">{current.icon}</span>}
-        <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted/80")}>{current?.label ?? placeholder ?? t("common.choose")}</span>
+        <span className={cn("min-w-0 flex-1 truncate", !current && "text-muted")}>{current?.label ?? placeholder ?? t("common.choose")}</span>
         {clearable && current && (
           <span
             role="button"
@@ -111,7 +111,7 @@ export function Select<V extends string = string>({
             <X className="size-3.5" />
           </span>
         )}
-        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} />
+        <ChevronDown className={cn("size-4 shrink-0 text-muted transition-transform", open && "rotate-180")} />
       </button>
       <Popover anchor={btn} open={open} onClose={() => setOpen(false)} matchWidth width={200} className="overflow-hidden p-1">
         {searchable && (
@@ -123,12 +123,12 @@ export function Select<V extends string = string>({
               onChange={(e) => { setQ(e.target.value); setActive(0); }}
               onKeyDown={onKey}
               placeholder={t("common.search")}
-              className="h-8 w-full rounded-md bg-surface-2 ps-8 pe-2 text-[13px] outline-none placeholder:text-muted/70"
+              className="h-8 w-full rounded-md bg-surface-2 ps-8 pe-2 text-sm outline-none placeholder:text-muted"
             />
           </div>
         )}
         <div ref={list} id={lid} role="listbox" className="max-h-64 overflow-y-auto" tabIndex={-1} onKeyDown={onKey}>
-          {shown.length === 0 && <div className="px-3 py-2 text-[13px] text-muted">{t("common.noResults")}</div>}
+          {shown.length === 0 && <div className="px-3 py-2 text-sm text-muted">{t("common.noResults")}</div>}
           {shown.map((o, i) => (
             <div
               key={o.value}
@@ -138,7 +138,7 @@ export function Select<V extends string = string>({
               onPointerEnter={() => setActive(i)}
               onClick={() => pick(o)}
               className={cn(
-                "flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors duration-100",
+                "flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 text-sm",
                 i === active && "bg-surface-2",
                 o.value === value && "font-semibold text-accent-strong",
               )}
@@ -146,8 +146,8 @@ export function Select<V extends string = string>({
             >
               {o.icon && <span className="shrink-0 [&_svg]:size-4">{o.icon}</span>}
               <span className="min-w-0 flex-1 truncate">{o.label}</span>
-              {o.hint && <span className="text-[11.5px] text-muted">{o.hint}</span>}
-              {o.value === value && <Check className="u-pop size-4 text-accent" />}
+              {o.hint && <span className="text-xs text-muted">{o.hint}</span>}
+              {o.value === value && <Check className="size-3.5 shrink-0" />}
             </div>
           ))}
         </div>

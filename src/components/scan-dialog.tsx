@@ -144,10 +144,10 @@ export function ScanDialog({ open, onClose, onSave }: {
       return ps.filter((x) => x.id !== id);
     });
 
-  const sources: { value: ScanSource; label: string; icon: React.ReactNode }[] = [
-    ...(!scanner || scanner.flatbed ? [{ value: "flatbed" as const, label: t("scan.flatbed"), icon: <Square /> }] : []),
-    ...(scanner?.feeder ? [{ value: "feeder" as const, label: t("scan.feeder"), icon: <Layers /> }] : []),
-    ...(scanner?.duplex ? [{ value: "duplex" as const, label: t("scan.duplex"), icon: <Copy /> }] : []),
+  const sources: { value: ScanSource; label: string }[] = [
+    ...(!scanner || scanner.flatbed ? [{ value: "flatbed" as const, label: t("scan.flatbed") }] : []),
+    ...(scanner?.feeder ? [{ value: "feeder" as const, label: t("scan.feeder") }] : []),
+    ...(scanner?.duplex ? [{ value: "duplex" as const, label: t("scan.duplex") }] : []),
   ];
   const none = scanners !== null && !scanners.length;
   const busy = scanning || saving;
@@ -162,7 +162,7 @@ export function ScanDialog({ open, onClose, onSave }: {
       title={<span className="flex items-center gap-2"><ScanLine className="size-4 text-accent" />{t("scan.title")}</span>}
       footer={
         <>
-          <span className="tabular me-auto text-[12.5px] text-muted">{pages.length > 0 && t("scan.pages", { n: pages.length })}</span>
+          <span className="tabular me-auto text-xs text-muted">{pages.length > 0 && t("scan.pages", { n: pages.length })}</span>
           <Button onClick={close} disabled={saving}>{t("common.cancel")}</Button>
           {scanning ? (
             <Button variant="danger" onClick={stop}><StopCircle />{t("scan.cancel")}</Button>
@@ -181,7 +181,7 @@ export function ScanDialog({ open, onClose, onSave }: {
     >
       <div className="grid gap-5 md:h-[min(620px,66vh)] md:grid-cols-[320px_1fr]">
         {/* ── Settings ── */}
-        <div className={cn("-mx-1 grid content-start gap-4 px-1 pb-1 md:overflow-y-auto", busy && "pointer-events-none opacity-60")}>
+        <div className={cn("-mx-1 grid grid-cols-[minmax(0,1fr)] content-start gap-4 px-1 pb-1 md:overflow-y-auto", busy && "pointer-events-none opacity-60")}>
           <Row label={t("scan.scanner")}>
             <div className="flex gap-2">
               <Select
@@ -197,7 +197,7 @@ export function ScanDialog({ open, onClose, onSave }: {
               </Button>
             </div>
             {scanner && (
-              <div className="u-rise flex flex-wrap gap-1.5 text-[11.5px] text-muted">
+              <div className="u-rise flex flex-wrap gap-1.5 text-xs text-muted">
                 <span className="inline-flex items-center gap-1 rounded-full border border-success/25 bg-success-soft px-2 py-0.5 text-success"><span className="size-1.5 rounded-full bg-success" />{t("print.ready")}</span>
                 {scanner.flatbed && <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2 py-0.5"><Square className="size-3" />{t("scan.flatbed")}</span>}
                 {scanner.feeder && <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 px-2 py-0.5"><Layers className="size-3" />{t("scan.feeder")}</span>}
@@ -218,9 +218,9 @@ export function ScanDialog({ open, onClose, onSave }: {
               value={s.color}
               onChange={(v) => set("color", v)}
               options={[
-                { value: "color", label: t("scan.colorFull"), icon: <span className="size-3.5 rounded-full bg-[conic-gradient(#e5484d,#f5a524,#46a758,#3e63dd,#8e4ec6,#e5484d)]" /> },
-                { value: "gray", label: t("scan.gray"), icon: <span className="size-3.5 rounded-full bg-[linear-gradient(90deg,#333,#ccc)]" /> },
-                { value: "bw", label: t("scan.bw"), icon: <span className="size-3.5 rounded-full bg-[linear-gradient(90deg,#111_50%,#fff_50%)] ring-1 ring-border-strong" /> },
+                { value: "color", label: t("scan.colorFull") },
+                { value: "gray", label: t("scan.gray") },
+                { value: "bw", label: t("scan.bw") },
               ]}
             />
           </Row>
@@ -260,12 +260,12 @@ export function ScanDialog({ open, onClose, onSave }: {
               dir="auto"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="h-9 w-full rounded-md border border-border-strong/80 bg-surface px-3 text-[13.5px] outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-ring/40"
+              className="h-9 w-full rounded-md border border-border-strong bg-surface px-3 text-sm outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-ring/40"
             />
           </Row>
 
           <div className="rounded-lg border border-border bg-surface-2/50 px-3 py-2.5">
-            <Switch checked={s.ocr} onChange={(v) => set("ocr", v)} label={<span className="flex items-center gap-2 text-[13px]"><ScanText className="size-4 text-accent" />{t("scan.ocr")}</span>} />
+            <Switch checked={s.ocr} onChange={(v) => set("ocr", v)} label={<span className="flex items-center gap-2 text-sm"><ScanText className="size-4 text-accent" />{t("scan.ocr")}</span>} />
           </div>
         </div>
 
@@ -274,15 +274,15 @@ export function ScanDialog({ open, onClose, onSave }: {
           {none && !pages.length ? (
             <div className="u-rise flex h-full flex-col items-center justify-center gap-3 text-center">
               <span className="grid size-16 place-items-center rounded-2xl bg-surface-2 text-muted"><ScanLine className="size-8" /></span>
-              <div className="text-[15px] font-semibold">{isTauri ? t("scan.none") : t("scan.desktopOnly")}</div>
-              {isTauri && <p className="max-w-sm text-[12.5px] text-muted">{t("scan.noneHint")}</p>}
+              <div className="text-base font-semibold">{isTauri ? t("scan.none") : t("scan.desktopOnly")}</div>
+              {isTauri && <p className="max-w-sm text-xs text-muted">{t("scan.noneHint")}</p>}
               {isTauri && <Button onClick={refresh} loading={loading}><RefreshCw />{t("scan.refresh")}</Button>}
             </div>
           ) : !pages.length && !scanning ? (
             <div className="u-rise flex h-full flex-col items-center justify-center gap-3 text-center">
               <ScanIllustration />
-              <div className="text-[15px] font-semibold">{t("scan.empty")}</div>
-              <p className="max-w-sm text-[12.5px] text-muted">{t("scan.emptyHint")}</p>
+              <div className="text-base font-semibold">{t("scan.empty")}</div>
+              <p className="max-w-sm text-xs text-muted">{t("scan.emptyHint")}</p>
             </div>
           ) : (
             <ol className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
@@ -302,7 +302,7 @@ export function ScanDialog({ open, onClose, onSave }: {
                       <PageBtn label={t("scan.later")} onClick={() => move(i, 1)} disabled={i === pages.length - 1}>{rtl ? <ArrowLeft /> : <ArrowRight />}</PageBtn>
                     </div>
                   </div>
-                  <div className="tabular mt-1.5 text-center text-[11.5px] text-muted">{t("ocr.page", { n: i + 1 })}</div>
+                  <div className="tabular mt-1.5 text-center text-xs text-muted">{t("ocr.page", { n: i + 1 })}</div>
                 </li>
               ))}
               {scanning && (
@@ -311,13 +311,13 @@ export function ScanDialog({ open, onClose, onSave }: {
                     <div className="u-scanbar absolute inset-x-0 h-10" />
                     <ScanLine className="size-7 text-accent" />
                   </div>
-                  <div className="mt-1.5 text-center text-[11.5px] text-accent">{t("scan.scanningPage", { n: pages.length + 1 })}</div>
+                  <div className="mt-1.5 text-center text-xs text-accent">{t("scan.scanningPage", { n: pages.length + 1 })}</div>
                 </li>
               )}
             </ol>
           )}
           {error && (
-            <div role="alert" className="u-rise sticky bottom-0 mt-4 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-[12.5px] text-danger">
+            <div role="alert" className="u-rise sticky bottom-0 mt-4 flex items-center gap-2 rounded-lg border border-danger/30 bg-danger-soft px-3 py-2 text-xs text-danger">
               <StopCircle className="size-4 shrink-0" />{error}
             </div>
           )}

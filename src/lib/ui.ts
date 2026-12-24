@@ -4,15 +4,15 @@ import { uid } from "./cn";
 
 /* ───────── Toasts ───────── */
 export type ToastTone = "success" | "error" | "info";
-export interface Toast { id: string; tone: ToastTone; text: string; action?: { label: string; run: () => void }; leaving?: boolean }
+export interface Toast { id: string; tone: ToastTone; text: string; action?: { label: string; run: () => void }; leaving?: boolean; /** How long it stays. */ ms: number }
 
-interface ToastState { toasts: Toast[]; push: (t: Omit<Toast, "id">) => string; dismiss: (id: string) => void }
+interface ToastState { toasts: Toast[]; push: (t: Omit<Toast, "id" | "ms">) => string; dismiss: (id: string) => void }
 export const useToasts = create<ToastState>((set, get) => ({
   toasts: [],
   push: (t) => {
     const id = uid();
-    set((s) => ({ toasts: [...s.toasts, { ...t, id }].slice(-5) }));
-    const ms = t.tone === "error" ? 7000 : t.action ? 6000 : 3500;
+    const ms = t.action ? 6000 : t.tone === "error" ? 7000 : 3500;
+    set((s) => ({ toasts: [...s.toasts, { ...t, id, ms }].slice(-5) }));
     window.setTimeout(() => get().dismiss(id), ms);
     return id;
   },

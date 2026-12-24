@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Building2, ChevronDown, FolderTree, ImagePlus, Network, Pencil, Plus, Save, Trash2 } from "lucide-react";
+import { ChevronDown, FolderTree, ImagePlus, Network, Pencil, Plus, Save, Trash2 } from "lucide-react";
 import { cn, uid } from "../lib/cn";
 import { useT } from "../lib/i18n";
 import { pickFiles } from "../lib/native";
@@ -55,7 +55,7 @@ export function ProfilePage() {
       <div className="u-stagger grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex flex-col gap-4">
           <Card>
-            <CardHeader title={t("profile.identity")} icon={<Building2 />} />
+            <CardHeader title={t("profile.identity")} />
             <CardBody className="grid gap-4 sm:grid-cols-2">
               {text("name", t("profile.name"))}
               {text("nameEn", t("profile.nameEn"), true)}
@@ -91,8 +91,8 @@ export function ProfilePage() {
               {p.logo && <Button variant="danger" onClick={() => set("logo", null)}>{t("profile.removeLogo")}</Button>}
             </div>
             <div className="w-full border-t border-border pt-4 text-center">
-              <div className="font-display text-[16px] font-bold">{p.name || "—"}</div>
-              <div className="text-[12px] text-muted" dir="ltr">{p.nameEn}</div>
+              <div className="font-display text-lg font-semibold">{p.name || "—"}</div>
+              <div className="text-xs text-muted" dir="ltr">{p.nameEn}</div>
             </div>
           </CardBody>
         </Card>
@@ -121,7 +121,7 @@ export function DepartmentsPage() {
     <Page dockPad={dock}>
       <PageHeader title={t("page.departments")} subtitle={t("sub.departments")} actions={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("dept.new")}</Button>} />
       {departments.length === 0 ? (
-        <Card><EmptyState art={<Network className="u-float size-16 text-accent" strokeWidth={1.3} />} title={t("dept.empty")} body={t("dept.emptyBody")} action={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("dept.new")}</Button>} /></Card>
+        <Card><EmptyState icon={<Network />} title={t("dept.empty")} body={t("dept.emptyBody")} action={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("dept.new")}</Button>} /></Card>
       ) : (
         <div className="u-stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {departments.map((d) => (
@@ -141,10 +141,10 @@ export function DepartmentsPage() {
             >
               <div className="h-1.5" style={{ background: d.color }} />
               <div className="flex items-start gap-3 p-5">
-                <span className="grid size-10 shrink-0 place-items-center rounded-lg text-[13px] font-bold text-white" style={{ background: d.color }}>{d.code.slice(0, 3) || d.name.slice(0, 1)}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-lg text-sm font-bold text-white" style={{ background: d.color }}>{d.code.slice(0, 3) || d.name.slice(0, 1)}</span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-[14.5px] font-semibold">{d.name}</h3>
-                  <p className="truncate text-[12.5px] text-muted">{d.head || "—"}</p>
+                  <h3 className="truncate text-base font-semibold">{d.name}</h3>
+                  <p className="truncate text-xs text-muted">{d.head || "—"}</p>
                 </div>
                 <Badge><span className="tabular">{counts.get(d.id) ?? 0}</span> {t("dept.docs")}</Badge>
               </div>
@@ -219,10 +219,10 @@ export function CategoriesPage() {
             </button>
           ) : <span className="size-6" />}
           <Dot color={c.color} />
-          <span className="tabular w-12 text-[12px] text-muted" dir="ltr" style={{ textAlign: "start" }}>{c.code}</span>
-          <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{c.name}</span>
+          <span className="tabular w-12 text-xs text-muted" dir="ltr" style={{ textAlign: "start" }}>{c.code}</span>
+          <span className="min-w-0 flex-1 truncate text-sm font-medium">{c.name}</span>
           {exp > 0 && <Badge tone="warning">{t("cat.dueForReview", { n: exp })}</Badge>}
-          <span className="hidden text-[12px] text-muted sm:block">{c.retentionYears ? `${c.retentionYears} ${t("cat.retention").split("(")[1]?.replace(")", "") ?? ""}` : t("cat.retentionForever")}</span>
+          <span className="hidden text-xs text-muted sm:block">{c.retentionYears ? `${c.retentionYears} ${t("cat.retention").split("(")[1]?.replace(")", "") ?? ""}` : t("cat.retentionForever")}</span>
           <Badge><span className="tabular">{count(c.id)}</span></Badge>
           {!c.parentId && (
             <button type="button" title={t("cat.addChild")} aria-label={t("cat.addChild")} onClick={(e) => { e.stopPropagation(); setEdit(blank(c.id)); }} className="grid size-7 place-items-center rounded text-muted opacity-0 hover:bg-surface hover:text-fg group-hover:opacity-100">
@@ -240,7 +240,7 @@ export function CategoriesPage() {
       <PageHeader title={t("page.categories")} subtitle={t("sub.categories")} actions={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("cat.new")}</Button>} />
       <Card className="overflow-hidden">
         {roots.length === 0 ? (
-          <EmptyState art={<FolderTree className="u-float size-16 text-accent" strokeWidth={1.3} />} title={t("cat.empty")} body={t("cat.emptyBody")} action={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("cat.new")}</Button>} />
+          <EmptyState icon={<FolderTree />} title={t("cat.empty")} body={t("cat.emptyBody")} action={<Button variant="primary" onClick={() => setEdit(blank())}><Plus />{t("cat.new")}</Button>} />
         ) : (
           <div className="u-stagger">{roots.map((r) => row(r, 0))}</div>
         )}
@@ -282,9 +282,9 @@ export function CategoriesPage() {
 /** Custom number field with − / + buttons (no browser spinners). */
 export function NumberStepper({ value, onChange, min = 0, max = 999 }: { value: number; onChange: (v: number) => void; min?: number; max?: number }) {
   const clampV = (v: number) => Math.max(min, Math.min(max, v));
-  const btn = "u-press grid h-9 w-9 shrink-0 place-items-center text-[16px] text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40";
+  const btn = "u-press grid h-9 w-9 shrink-0 place-items-center text-lg text-muted hover:bg-surface-2 hover:text-fg disabled:opacity-40";
   return (
-    <div className="inline-flex w-40 items-stretch overflow-hidden rounded-md border border-border-strong/80 bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-ring/40">
+    <div className="inline-flex w-40 items-stretch overflow-hidden rounded-md border border-border-strong bg-surface focus-within:border-accent focus-within:ring-2 focus-within:ring-ring/40">
       <button type="button" aria-label="−" className={btn} disabled={value <= min} onClick={() => onChange(clampV(value - 1))}>−</button>
       <input
         inputMode="numeric"

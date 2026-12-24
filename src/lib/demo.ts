@@ -83,7 +83,7 @@ async function letterImage(doc: ArchiveDoc, uni: string): Promise<Blob | null> {
     g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
     g.fillStyle = "#0f4a31"; g.fillRect(0, 0, c.width, 8);
     g.direction = "rtl"; g.textAlign = "right"; g.fillStyle = "#171b22";
-    g.font = "700 20px 'Noto Kufi Arabic', sans-serif"; g.fillText(uni, 580, 60);
+    g.font = "600 20px 'Alexandria', sans-serif"; g.fillText(uni, 580, 60);
     g.font = "400 14px 'IBM Plex Sans Arabic', sans-serif"; g.fillStyle = "#5d6573";
     g.fillText(`العدد: ${doc.number}`, 580, 100); g.fillText(`التاريخ: ${doc.date}`, 580, 124);
     g.textAlign = "center"; g.fillStyle = "#171b22"; g.font = "600 17px 'IBM Plex Sans Arabic', sans-serif";
