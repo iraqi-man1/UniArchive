@@ -2,7 +2,7 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode, type TextareaHTML
 import { cn } from "../../lib/cn";
 
 export const inputClass =
-  "w-full rounded-md border border-border-strong/80 bg-surface px-3 text-sm text-fg outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted/70 focus:border-accent focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:border-danger disabled:opacity-50";
+  "w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-fg outline-none transition-colors placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:border-danger disabled:opacity-50";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { icon?: ReactNode; end?: ReactNode }>(
   ({ className, icon, end, ...props }, ref) => {
@@ -26,11 +26,11 @@ Textarea.displayName = "Textarea";
 export function Field({ label, hint, error, children, className, htmlFor }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; className?: string; htmlFor?: string }) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-fg">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-fg">
         {label}
       </label>
       {children}
-      {error ? <p className="text-[12px] text-danger">{error}</p> : hint ? <p className="text-[12px] text-muted">{hint}</p> : null}
+      {error ? <p className="text-xs text-danger">{error}</p> : hint ? <p className="text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }

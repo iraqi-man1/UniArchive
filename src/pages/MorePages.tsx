@@ -98,11 +98,11 @@ export function ReportsPage() {
           </Card>
           <Card>
             <CardHeader title={t("reports.byDepartment")} />
-            <CardBody>{departments.length ? <HBars rows={departments.map((d) => ({ label: d.name, value: docs.filter((x) => x.departmentId === d.id).length, color: d.color }))} /> : <p className="text-[13px] text-muted">—</p>}</CardBody>
+            <CardBody>{departments.length ? <HBars rows={departments.map((d) => ({ label: d.name, value: docs.filter((x) => x.departmentId === d.id).length, color: d.color }))} /> : <p className="text-sm text-muted">—</p>}</CardBody>
           </Card>
           <Card>
             <CardHeader title={t("reports.topParties")} />
-            <CardBody>{parties.length ? <HBars rows={parties} /> : <p className="text-[13px] text-muted">—</p>}</CardBody>
+            <CardBody>{parties.length ? <HBars rows={parties} /> : <p className="text-sm text-muted">—</p>}</CardBody>
           </Card>
         </div>
       </div>
@@ -112,11 +112,11 @@ export function ReportsPage() {
         <div className="mb-4 flex items-center gap-4 border-b-2 border-black pb-3">
           {profile.logo && <img src={profile.logo} alt="" className="h-16" />}
           <div>
-            <div className="font-display text-[18px] font-bold">{exportLang === "ar" ? profile.name : profile.nameEn || profile.name}</div>
-            <div className="text-[12px]">{tr("reports.register")} — {translate(exportLang, "reports.generated", { date: fmtDate(todayISO(), exportLang) })}</div>
+            <div className="font-display text-lg font-semibold">{exportLang === "ar" ? profile.name : profile.nameEn || profile.name}</div>
+            <div className="text-xs">{tr("reports.register")} — {translate(exportLang, "reports.generated", { date: fmtDate(todayISO(), exportLang) })}</div>
           </div>
         </div>
-        <table className="w-full border-collapse text-[11px]">
+        <table className="w-full border-collapse text-2xs">
           <thead>
             <tr>{(["doc.number", "doc.date", "doc.kind", "doc.subject", "doc.party", "doc.status"] as const).map((k) => <th key={k} className="border border-black/40 bg-black/5 px-2 py-1 text-start">{tr(k)}</th>)}</tr>
           </thead>
@@ -153,7 +153,7 @@ export function ReportsPage() {
           <Field label={t("reports.exportLang")}>
             <Segmented<Lang> value={exportLang} onChange={setExportLang} options={[{ value: "ar", label: "العربية" }, { value: "en", label: "English" }]} />
           </Field>
-          <p className="text-[13px] text-muted">{t("list.count", { n: docs.length })}</p>
+          <p className="text-sm text-muted">{t("list.count", { n: docs.length })}</p>
         </div>
       </Dialog>
     </Page>
@@ -183,7 +183,7 @@ export function TrashPage() {
         )}
       />
       <Card className="overflow-hidden">
-        {deleted.length === 0 ? <EmptyState art={<Trash2 className="u-float size-14 text-accent" strokeWidth={1.3} />} title={t("trash.empty")} body={t("trash.emptyBody")} /> : <DocTable docs={deleted} tableId="trash" trash />}
+        {deleted.length === 0 ? <EmptyState icon={<Trash2 />} title={t("trash.empty")} body={t("trash.emptyBody")} /> : <DocTable docs={deleted} tableId="trash" trash />}
       </Card>
     </Page>
   );

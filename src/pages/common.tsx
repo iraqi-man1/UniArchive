@@ -14,6 +14,7 @@ import { exportRegister } from "../lib/io";
 import { Badge, Dot } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
 import { Checkbox } from "../components/ui/toggles";
+import { SelectionBar } from "../components/ui/selectionbar";
 import { Popover } from "../components/ui/popover";
 
 export const statusTone: Record<DocStatus, "warning" | "accent" | "success" | "neutral"> = {
@@ -34,7 +35,7 @@ export function DueLabel({ due, status }: { due: string | null; status: DocStatu
   const n = daysBetween(todayISO(), due);
   if (n < 0) return <Badge tone="danger">{t("doc.overdueBy", { n: -n })}</Badge>;
   if (n === 0) return <Badge tone="warning">{t("doc.dueToday")}</Badge>;
-  return <span className="tabular text-[12.5px] text-muted">{t("doc.dueIn", { n })}</span>;
+  return <span className="tabular text-xs text-muted">{t("doc.dueIn", { n })}</span>;
 }
 
 /* ───────────── Document table ───────────── */
@@ -79,7 +80,7 @@ function ColumnsButton({ cols, setCols, all }: { cols: ColId[]; setCols: (c: Col
               <Checkbox
                 checked={on}
                 onChange={(v) => setCols(v ? [...cols, c] : cols.filter((x) => x !== c))}
-                label={<span className="text-[13px]">{t(COL_LABEL[c])}</span>}
+                label={<span className="text-sm">{t(COL_LABEL[c])}</span>}
                 className="flex-1"
                 disabled={c === "subject"}
               />
@@ -184,7 +185,7 @@ export function DocTable({
               {qn && !matchesFields(d, qn, normalize) && (() => {
                 const h = snippet(d, qn, normalize);
                 return h ? (
-                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted" title={t("ocr.foundIn", { name: h.att.name })}>
+                  <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted" title={t("ocr.foundIn", { name: h.att.name })}>
                     <ScanText className="size-3 shrink-0 text-accent" />
                     <span className="truncate" dir="auto">{h.before}<mark className="rounded-sm bg-accent-soft px-0.5 text-accent-strong">{h.match}</mark>{h.after}</span>
                   </span>
@@ -200,7 +201,7 @@ export function DocTable({
       }
       case "category": {
         const x = d.categoryId ? cat.get(d.categoryId) : undefined;
-        return x ? <span className="whitespace-nowrap text-muted"><span className="tabular me-1 text-[11px]">{x.code}</span>{x.name}</span> : <span className="text-muted/60">—</span>;
+        return x ? <span className="whitespace-nowrap text-muted"><span className="tabular me-1 text-2xs">{x.code}</span>{x.name}</span> : <span className="text-muted/60">—</span>;
       }
       case "status": return <StatusBadge s={d.status} />;
       case "due": return <DueLabel due={d.dueDate} status={d.status} />;
@@ -212,21 +213,21 @@ export function DocTable({
   return (
     <div className="relative">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <span className="tabular text-[12.5px] text-muted">{t("list.count", { n: docs.length })}</span>
+        <span className="tabular text-xs text-muted">{t("list.count", { n: docs.length })}</span>
         <div className="flex items-center gap-1">
           {toolbar}
           <ColumnsButton cols={cols} setCols={setCols} all={allCols} />
         </div>
       </div>
       <div className="overflow-x-auto" tabIndex={0} onKeyDown={onKey} aria-label={t("page.documents")} style={{ outline: "none" }}>
-        <table className="w-full border-collapse text-[13px]">
+        <table className="w-full border-collapse text-sm">
           <thead>
-            <tr className="border-b border-border bg-surface-2/60 text-start text-[12px] text-muted">
-              <th className="w-10 px-3 py-2.5 text-start">
+            <tr className="border-b border-border bg-surface-2 text-start text-xs text-muted">
+              <th className="w-10 px-3 py-2 text-start">
                 <Checkbox checked={allSel} indeterminate={!allSel && shown.some((d) => sel.has(d.id))} onChange={(v) => setSel(v ? new Set(shown.map((d) => d.id)) : new Set())} aria-label={t("common.all")} />
               </th>
               {cols.map((c) => (
-                <th key={c} className={cn("px-3 py-2.5 text-start font-medium whitespace-nowrap", c === "star" && "w-8 px-1")}>
+                <th key={c} className={cn("px-3 py-2 text-start font-medium whitespace-nowrap", c === "star" && "w-8 px-1")}>
                   {c === "star" ? <Star className="size-3.5" /> : t(COL_LABEL[c])}
                 </th>
               ))}
@@ -241,8 +242,8 @@ export function DocTable({
                 onContextMenu={(e) => rowMenu(e, d)}
                 onMouseDown={() => setCursor(i)}
                 className={cn(
-                  "cursor-pointer border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-surface-2",
-                  sel.has(d.id) && "bg-accent-soft/60 hover:bg-accent-soft",
+                  "cursor-pointer border-b border-border transition-colors duration-100 last:border-b-0 hover:bg-surface-2/60",
+                  sel.has(d.id) && "bg-accent-soft/70 hover:bg-accent-soft",
                   cursor === i && "shadow-[inset_3px_0_0_var(--accent)] rtl:shadow-[inset_-3px_0_0_var(--accent)]",
                 )}
               >
@@ -265,20 +266,17 @@ export function DocTable({
         </div>
       )}
       {sel.size > 0 && (
-        <div className="u-rise no-print fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-border bg-surface p-1.5 ps-4 shadow-2xl">
-          <span className="tabular me-2 text-[13px] font-semibold">{t("common.selected", { n: sel.size })}</span>
-          <span className="mx-1 h-5 w-px bg-border" />
-          {trash ? (
-            <Button size="sm" variant="ghost" onClick={() => doRestore([...sel])}><RotateCcw />{t("common.restore")}</Button>
-          ) : (
-            <>
-              <Button size="sm" variant="ghost" onClick={() => exportRegister(docs.filter((d) => sel.has(d.id)), lang)}><Upload />{t("common.export")}</Button>
-              <Button size="sm" variant="ghost" onClick={async () => { for (const d of docs.filter((x) => sel.has(x.id))) await saveDoc({ ...d, status: "done" }, "status"); setSel(new Set()); }}><CheckCircle2 />{t("doc.markDone")}</Button>
-              <Button size="sm" variant="danger" className="border-transparent" onClick={() => doTrash([...sel])}><Trash2 />{t("common.delete")}</Button>
-            </>
-          )}
-          <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>{t("common.cancel")}</Button>
-        </div>
+        <SelectionBar
+          count={sel.size}
+          onClear={() => setSel(new Set())}
+          actions={trash
+            ? [{ label: t("common.restore"), icon: RotateCcw, onClick: () => doRestore([...sel]) }]
+            : [
+                { label: t("common.export"), icon: Upload, onClick: () => exportRegister(docs.filter((d) => sel.has(d.id)), lang) },
+                { label: t("doc.markDone"), icon: CheckCircle2, onClick: async () => { for (const d of docs.filter((x) => sel.has(x.id))) await saveDoc({ ...d, status: "done" }, "status"); setSel(new Set()); } },
+                { label: t("common.delete"), icon: Trash2, danger: true, onClick: () => doTrash([...sel]) },
+              ]}
+        />
       )}
     </div>
   );
@@ -324,8 +322,8 @@ export function DropOverlay({ show, title, body }: { show: boolean; title: strin
     <div className="no-print pointer-events-none fixed inset-0 z-[945] grid place-items-center bg-accent/10 p-6 backdrop-blur-[2px]" style={{ animation: "u-fade 150ms var(--ease-out) both" }}>
       <div className="u-pop flex h-full max-h-[460px] w-full max-w-[720px] flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-accent bg-surface/90 text-center">
         <span className="u-float grid size-16 place-items-center rounded-2xl bg-accent-soft text-accent"><Upload className="size-7" /></span>
-        <h3 className="font-display text-[18px] font-bold">{title}</h3>
-        {body && <p className="text-[13.5px] text-muted">{body}</p>}
+        <h3 className="font-display text-lg font-semibold">{title}</h3>
+        {body && <p className="text-sm text-muted">{body}</p>}
       </div>
     </div>
   );

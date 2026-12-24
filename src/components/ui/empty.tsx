@@ -1,29 +1,43 @@
 import type { ReactNode } from "react";
 import { cn } from "../../lib/cn";
 
-/** Animated line-art: an archive box with a document floating above it. */
-export function ArchiveArt({ className }: { className?: string }) {
+/** Line illustration for empty pages: an archive box with a document floating above it, and the page's own icon on a
+ *  badge. UniOMR draws an answer sheet here; the frame around it is the same. */
+export function ArchiveArt({ icon, className }: { icon?: ReactNode; className?: string }) {
   return (
-    <svg viewBox="0 0 120 96" className={cn("h-24 w-28 text-accent", className)} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <g className="u-float">
-        <rect x="40" y="8" width="40" height="46" rx="4" className="fill-surface" />
-        <path d="M48 20h24M48 28h24M48 36h14" className="u-draw" style={{ strokeDasharray: 30, strokeDashoffset: 30 }} />
-      </g>
-      <path d="M18 50h84v34a6 6 0 0 1-6 6H24a6 6 0 0 1-6-6z" className="fill-surface" />
-      <rect x="14" y="44" width="92" height="12" rx="3" className="fill-surface" />
-      <path d="M50 66h20" />
-      <path d="M8 92h104" opacity=".35" />
-    </svg>
+    <div className={cn("relative mx-auto h-[118px] w-[150px]", className)} aria-hidden>
+      <div className="absolute inset-x-6 bottom-1 h-3 rounded-[50%] bg-fg/[0.06] blur-[2px]" />
+      <svg viewBox="0 0 150 118" className="absolute inset-0 size-full" fill="var(--surface)" stroke="var(--border-strong)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <g className="u-float">
+          <rect x="48" y="6" width="54" height="66" rx="6" />
+          <rect x="57" y="16" width="26" height="5" rx="2.5" fill="var(--accent)" stroke="none" />
+          <path d="M58 30h34M58 38h34M58 46h20" fill="none" stroke="var(--border)" strokeWidth="4" className="u-draw" style={{ ["--len" as string]: 40 }} />
+        </g>
+        <path d="M27 64h96v36a8 8 0 0 1-8 8H35a8 8 0 0 1-8-8z" />
+        <rect x="22" y="56" width="106" height="14" rx="4" />
+        <rect x="63" y="80" width="24" height="7" rx="3.5" fill="var(--accent)" stroke="none" />
+      </svg>
+      {icon && <span className="absolute bottom-0 end-1 flex size-10 items-center justify-center rounded-xl border border-border bg-surface text-accent shadow-sm [&_svg]:size-5">{icon}</span>}
+    </div>
   );
 }
 
-export function EmptyState({ title, body, action, art, className }: { title: ReactNode; body?: ReactNode; action?: ReactNode; art?: ReactNode; className?: string }) {
+const DOTS = [[6, 20, 5], [92, 8, 4], [80, 70, 6], [14, 78, 3], [50, 0, 3]];
+
+/** An empty page: an illustration, what to do, and the way to start. */
+export function EmptyState({ icon, title, body, action, className }: { icon?: ReactNode; title: ReactNode; body?: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cn("u-page flex flex-col items-center justify-center gap-2 px-6 py-14 text-center", className)}>
-      {art ?? <ArchiveArt />}
-      <h3 className="mt-2 text-[15px] font-semibold">{title}</h3>
-      {body && <p className="max-w-sm text-[13px] text-muted">{body}</p>}
-      {action && <div className="mt-3">{action}</div>}
+    <div className={cn("u-fade relative flex flex-col items-center justify-center gap-3 overflow-hidden px-6 py-12 text-center", className)}>
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-6 size-64 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--accent)_13%,transparent),transparent_68%)]" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-10 h-28 w-56 -translate-x-1/2">
+        {DOTS.map(([x, y, r], i) => (
+          <span key={i} className="u-float absolute rounded-full bg-accent/25" style={{ left: `${x}%`, top: `${y}%`, width: r * 2, height: r * 2, animationDelay: `${i * 0.6}s` }} />
+        ))}
+      </div>
+      <ArchiveArt icon={icon} className="relative" />
+      <div className="relative mt-1 text-base font-semibold text-fg">{title}</div>
+      {body && <p className="relative max-w-md text-sm text-muted">{body}</p>}
+      {action && <div className="relative">{action}</div>}
     </div>
   );
 }

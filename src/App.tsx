@@ -24,10 +24,10 @@ function UpdateBanner() {
   if (!avail || closed === avail || page === "updates") return null;
   return (
     <div className="u-rise no-print mx-auto mt-4 flex max-w-[1680px] items-center gap-3 px-6 lg:px-8 2xl:px-12">
-      <div className="flex flex-1 items-center gap-3 rounded-lg border border-accent/25 bg-accent-soft px-4 py-2.5 text-[13px] text-accent-strong">
+      <div className="flex flex-1 items-center gap-3 rounded-lg border border-accent/25 bg-accent-soft px-4 py-2.5 text-sm text-accent-strong">
         <ArrowDownCircle className="size-4 shrink-0" />
         <span className="flex-1">{t("upd.banner", { v: avail })}</span>
-        <button type="button" onClick={() => navigate({ page: "updates" })} className="u-press rounded-md bg-accent px-3 py-1 text-[12.5px] font-semibold text-accent-fg hover:bg-accent-hover">{t("upd.view")}</button>
+        <button type="button" onClick={() => navigate({ page: "updates" })} className="u-press rounded-md bg-accent px-3 py-1 text-xs font-semibold text-accent-fg hover:bg-accent-hover">{t("upd.view")}</button>
         <button type="button" aria-label={t("common.close")} onClick={() => { sessionStorage.setItem("uniarchive.bannerClosed", avail); setClosed(avail); }} className="rounded p-1 hover:bg-accent/10"><X className="size-3.5" /></button>
       </div>
     </div>

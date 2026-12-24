@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowDownCircle, EyeOff, Moon, Pin, Search, Sun, X, type LucideIcon } from "lucide-react";
+import { ArrowDownCircle, Check, ChevronsLeft, Eye, EyeOff, Hand, Minus, Moon, Pin, Plus, Search, Sun, type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { useT, type TKey } from "../../lib/i18n";
 import { APP_VERSION } from "../../lib/native";
-import { NAV_GROUPS, UNHIDEABLE, resolvedTheme, usePrefs, type PageId } from "../../lib/prefs";
+import { NAV_GROUPS, UNHIDEABLE, prefersReducedMotion, resolvedTheme, usePrefs, type PageId } from "../../lib/prefs";
 import { useRouter } from "../../lib/router";
 import { useData } from "../../lib/store";
 import { openMenu, useOverlay } from "../../lib/ui";
 import { useUpdates } from "../../lib/updates";
 import { CountBadge, PAGE_ICON, PAGE_LABEL, useBadges, useFlip, useLongPress, useNavGroups } from "./nav-model";
-import { WindowButtons } from "./window-buttons";
+import { BrandMark } from "../BrandMark";
+import { WindowButtons, hasWindowButtons } from "./window-buttons";
 
-type Variant = "top" | "side" | "dock";
+type Variant = "top" | "side";
 
 /** Which nav key is active for the current route. */
-function useActiveKey(): string {
+export function useActiveKey(): string {
   const route = useRouter((s) => s.route);
   const lastDoc = usePrefs((s) => s.lastDocId);
   const pin = usePrefs((s) => s.nav.pinLast);
@@ -23,7 +24,7 @@ function useActiveKey(): string {
   return route.page;
 }
 
-function toggleTheme() {
+export function toggleTheme() {
   const s = usePrefs.getState();
   s.set("theme", resolvedTheme() === "dark" ? "light" : "dark");
 }
@@ -35,52 +36,59 @@ function ThemeIcon({ className }: { className?: string }) {
   return <I key={dark ? "sun" : "moon"} className={cn("u-pop", className)} />;
 }
 
-/* ───────────── One navigation item (all variants) ───────────── */
-function NavItem({
-  id, label, Icon, variant, mini, active, badge, onClick, group, iconClass, hideable, compact, tight,
-}: {
-  id: string; label: string; Icon: LucideIcon; variant: Variant; mini?: boolean; active: boolean; badge?: number; compact?: boolean; tight?: boolean;
-  onClick: () => void; group?: string; iconClass?: string; hideable?: boolean;
-}) {
+/* ───────────── What every navigation item does, whatever it looks like ───────────── */
+export interface NavEntry {
+  id: string; label: string; Icon: LucideIcon; badge?: number; onClick: () => void; hideable?: boolean; hidden?: boolean; pin?: boolean;
+}
+
+/** Click, right-click, long-press to arrange, drag to reorder, and the small hide / show button. `box` goes on the
+ *  element that moves, `press` on the one that is pressed (the dock uses one element for both). */
+export function useNavItem({ id, label, active, group, hideable, hidden, onClick, index = 0, ringClass }: NavEntry & { active: boolean; group?: string; index?: number; ringClass?: string }) {
   const arrange = useOverlay((s) => s.arrange);
   const setOverlay = useOverlay((s) => s.set);
   const t = useT();
   const lp = useLongPress(() => setOverlay({ arrange: true }));
   const setNav = usePrefs((s) => s.setNav);
 
-  const hide = () => {
-    const nav = usePrefs.getState().nav;
-    if (!nav.hidden.includes(id as PageId)) setNav({ hidden: [...nav.hidden, id as PageId] });
+  const toggleHidden = () => {
+    const cur = usePrefs.getState().nav.hidden;
+    setNav({ hidden: cur.includes(id as PageId) ? cur.filter((x) => x !== id) : [...cur, id as PageId] });
   };
 
-  const dragProps = group && arrange
-    ? {
-        draggable: true,
-        onDragStart: (e: React.DragEvent) => { e.dataTransfer.setData("text/x-nav", `${group}:${id}`); e.dataTransfer.effectAllowed = "move"; },
-        onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes("text/x-nav")) e.preventDefault(); },
-        onDragEnter: (e: React.DragEvent) => {
-          e.preventDefault();
-          const src = (window as unknown as { __navDrag?: string }).__navDrag;
-          if (!src) return;
-          const [g, from] = src.split(":");
-          if (g !== group || from === id) return;
-          const nav = usePrefs.getState().nav;
-          const order = [...nav.order[group]];
-          const a = order.indexOf(from as PageId), b = order.indexOf(id as PageId);
-          if (a < 0 || b < 0) return;
-          [order[a], order[b]] = [order[b], order[a]];
-          setNav({ order: { ...nav.order, [group]: order } });
-        },
-        onDrop: (e: React.DragEvent) => e.preventDefault(),
-      }
-    : {};
+  const box = {
+    "data-flip": id,
+    ...(group && arrange
+      ? {
+          draggable: true,
+          onDragStart: (e: React.DragEvent) => {
+            (window as unknown as { __navDrag?: string }).__navDrag = `${group}:${id}`;
+            e.dataTransfer.setData("text/x-nav", `${group}:${id}`);
+            e.dataTransfer.effectAllowed = "move";
+          },
+          onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes("text/x-nav")) e.preventDefault(); },
+          onDragEnter: (e: React.DragEvent) => {
+            e.preventDefault();
+            const src = (window as unknown as { __navDrag?: string }).__navDrag;
+            if (!src) return;
+            const [g, from] = src.split(":");
+            if (g !== group || from === id) return;
+            const nav = usePrefs.getState().nav;
+            const order = [...nav.order[group]];
+            const a = order.indexOf(from as PageId), b = order.indexOf(id as PageId);
+            if (a < 0 || b < 0) return;
+            [order[a], order[b]] = [order[b], order[a]];
+            setNav({ order: { ...nav.order, [group]: order } });
+          },
+          onDrop: (e: React.DragEvent) => e.preventDefault(),
+        }
+      : {}),
+  };
 
-  const common = {
+  const press = {
     "data-nav": id,
     "data-active": active || undefined,
     "aria-current": active ? ("page" as const) : undefined,
     "aria-label": label,
-    title: mini || variant === "dock" || (compact && !active) ? label : undefined,
     onClick: (e: React.MouseEvent) => {
       if (lp.firedRef.current?.fired) { e.preventDefault(); lp.firedRef.current = null; return; }
       if (!arrange) onClick();
@@ -88,115 +96,95 @@ function NavItem({
     onContextMenu: (e: React.MouseEvent) =>
       openMenu(e, [
         { label: t("common.open"), run: onClick },
-        ...(group && hideable ? [{ label: t("nav.hide"), icon: <EyeOff />, run: hide }] : []),
+        ...(group && hideable ? [{ label: t(hidden ? "nav.show" : "nav.hide"), icon: hidden ? <Eye /> : <EyeOff />, run: toggleHidden }] : []),
         { label: t("nav.arrange"), run: () => setOverlay({ arrange: true }) },
       ]),
     ...(group ? lp.handlers : {}),
   };
 
-  const ring = lp.progress > 0.12 && (
-    <span className="press-ring pointer-events-none absolute -inset-1 rounded-[inherit]" style={{ ["--p" as string]: lp.progress }} />
+  const extras = (
+    <>
+      {lp.progress > 0.12 && <span className="press-ring pointer-events-none absolute -inset-1 rounded-[inherit]" style={{ ["--p" as string]: lp.progress }} />}
+      {arrange && hideable && (
+        <span
+          role="button"
+          aria-label={t(hidden ? "nav.show" : "nav.hide")}
+          title={t(hidden ? "nav.show" : "nav.hide")}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); toggleHidden(); }}
+          className={cn("u-pop absolute -top-1.5 -start-1.5 z-20 flex size-[18px] items-center justify-center rounded-full text-white shadow ring-2 dark:text-black", hidden ? "bg-success" : "bg-danger", ringClass ?? "ring-sidebar")}
+        >
+          {hidden ? <Plus className="size-3" strokeWidth={3} /> : <Minus className="size-3" strokeWidth={3} />}
+        </span>
+      )}
+    </>
   );
-  const hideBtn = arrange && hideable && (
-    <span
-      role="button"
-      aria-label={t("nav.hide")}
-      title={t("nav.hide")}
-      onClick={(e) => { e.stopPropagation(); hide(); }}
-      className="u-pop absolute -top-1.5 -start-1.5 z-10 grid size-4 place-items-center rounded-full bg-danger text-white shadow"
-    >
-      <X className="size-2.5" strokeWidth={3} />
-    </span>
-  );
+  const look = arrange && group ? cn(index % 2 ? "u-jiggle-b" : "u-jiggle", hidden && "opacity-40") : undefined;
+  return { box, press, extras, look, arrange };
+}
+
+/* ───────────── One item of the top bar or the side bar ───────────── */
+function NavItem({ variant, mini, compact, tight, ...item }: NavEntry & {
+  variant: Variant; mini?: boolean; active: boolean; compact?: boolean; tight?: boolean; group?: string; index?: number;
+}) {
+  const { label, Icon, active, badge, pin } = item;
+  const { box, press, extras, look } = useNavItem(item);
+  const iconTone = active ? "text-accent-on-dark" : pin ? "text-sidebar-muted" : "text-sidebar-muted group-hover:text-sidebar-fg";
+  const focus = "outline-none transition-colors focus-visible:outline-2 focus-visible:outline-accent-on-dark";
 
   if (variant === "top") {
+    const small = compact && !active;
     return (
-      <div data-flip={id} className="relative shrink-0" {...dragProps} onDragStart={(e) => { (window as unknown as { __navDrag?: string }).__navDrag = `${group}:${id}`; dragProps.onDragStart?.(e); }}>
+      <div className="relative shrink-0" {...box}>
         <button
           type="button"
-          {...common}
-          className={cn(
-            "group relative z-[1] flex items-center rounded-md py-1.5 whitespace-nowrap",
-            tight ? "gap-1 px-[7px] text-[12px]" : "gap-1.5 px-2.5 text-[12.5px]",
-            " outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent-on-dark/60",
-            active ? "font-semibold text-sidebar-strong" : "text-sidebar-fg hover:text-sidebar-strong",
-            arrange && "u-jiggle",
-          )}
+          {...press}
+          title={small ? label : undefined}
+          className={cn("group relative z-[1] flex items-center whitespace-nowrap rounded-md py-1.5 text-xs", focus, tight ? "gap-1 px-2" : "gap-1.5 px-2.5", active ? "font-semibold text-sidebar-strong" : "text-sidebar-fg hover:text-sidebar-strong", look)}
         >
-          {ring}
-          <Icon className={cn("size-4 shrink-0 transition-colors duration-150", active ? "text-accent-on-dark" : "text-sidebar-muted group-hover:text-sidebar-fg", iconClass)} />
-          {(!compact || active) && <span className={compact ? "u-nav-label" : undefined}>{label}</span>}
-          {!!badge && <CountBadge n={badge} />}
-          {hideBtn}
-        </button>
-      </div>
-    );
-  }
-
-  if (variant === "side") {
-    return (
-      <div data-flip={id} className="relative" {...dragProps} onDragStart={(e) => { (window as unknown as { __navDrag?: string }).__navDrag = `${group}:${id}`; dragProps.onDragStart?.(e); }}>
-        <button
-          type="button"
-          {...common}
-          className={cn(
-            "group relative z-[1] flex w-full items-center gap-3 rounded-md py-2 text-[13.5px] outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent-on-dark/60",
-            mini ? "justify-center px-0" : "ps-3 pe-2",
-            active ? "font-semibold text-sidebar-strong" : "text-sidebar-fg hover:text-sidebar-strong",
-            arrange && "u-jiggle",
-          )}
-        >
-          {ring}
-          <span className="relative shrink-0">
-            <Icon className={cn(mini ? "size-[18px]" : "size-4", "transition-colors duration-150", active ? "text-accent-on-dark" : "text-sidebar-muted group-hover:text-sidebar-fg", iconClass)} />
-            {mini && !!badge && <CountBadge n={badge} mini />}
+          <span className="relative">
+            <Icon className={cn("size-4 shrink-0", iconTone)} />
+            {small && !!badge && <CountBadge n={badge} mini />}
           </span>
-          {!mini && (
-            <>
-              <span className="u-nav-label min-w-0 flex-1 truncate text-start">{label}</span>
-              {!!badge && <CountBadge n={badge} />}
-              <span
-                className={cn(
-                  "size-[11px] shrink-0 rounded-full border-[1.5px] transition-[transform,background-color,border-color] duration-300 [transition-timing-function:var(--ease-spring)]",
-                  active ? "scale-110 border-accent-on-dark bg-accent-on-dark" : "border-sidebar-muted/60 bg-transparent",
-                )}
-              />
-            </>
-          )}
-          {hideBtn}
+          {!small && <span className="max-w-[150px] truncate" dir="auto">{label}</span>}
+          {!small && !!badge && <CountBadge n={badge} />}
+          {extras}
         </button>
       </div>
     );
   }
 
-  // dock
   return (
-    <div data-flip={id} data-dock-tile className="relative flex flex-col items-center" {...dragProps} onDragStart={(e) => { (window as unknown as { __navDrag?: string }).__navDrag = `${group}:${id}`; dragProps.onDragStart?.(e); }}>
+    <div className="relative" {...box}>
       <button
         type="button"
-        {...common}
-        data-dock-face
-        className={cn(
-          "group relative grid size-11 place-items-center rounded-2xl outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-accent-on-dark/60 will-change-transform",
-          active ? "bg-accent text-accent-fg" : "bg-[color-mix(in_srgb,var(--sidebar)_86%,white)] text-sidebar-fg hover:bg-[color-mix(in_srgb,var(--sidebar)_76%,white)] hover:text-sidebar-strong",
-          arrange && "u-jiggle",
-        )}
+        {...press}
+        title={mini ? label : undefined}
+        className={cn("group relative z-[1] flex w-full items-center gap-3 rounded-md py-2 text-sm", focus, mini ? "justify-center px-0" : "px-3", active ? "font-semibold text-sidebar-strong" : "text-sidebar-fg hover:bg-sidebar-2/50 hover:text-sidebar-strong", look)}
       >
-        {ring}
-        <Icon className={cn("size-5", iconClass)} />
-        {!!badge && <CountBadge n={badge} mini />}
-        {hideBtn}
+        {!mini && (
+          <>
+            <span aria-hidden className={cn("size-[11px] shrink-0 rounded-full border-[1.5px] transition-[background-color,border-color,transform] duration-300", active && "scale-110",
+              active ? "border-accent-on-dark bg-accent-on-dark" : pin ? "border-sidebar-muted" : "border-sidebar-muted/70 group-hover:border-sidebar-fg")} />
+            <span className="u-nav-label min-w-0 flex-1 truncate text-start" dir="auto">{label}</span>
+            {!!badge && <CountBadge n={badge} />}
+          </>
+        )}
+        <span className="relative">
+          <Icon className={cn("shrink-0", mini ? "size-[18px]" : "size-4", iconTone)} />
+          {mini && !!badge && <CountBadge n={badge} mini />}
+        </span>
+        {extras}
       </button>
-      {!mini && <span className="mt-1 max-w-[72px] truncate text-[10.5px] text-sidebar-muted">{label}</span>}
-      <span className={cn("mt-1 size-1 rounded-full bg-accent-on-dark transition-opacity duration-200", active ? "opacity-100" : "opacity-0")} />
     </div>
   );
 }
 
 /* ───────────── Items model shared by all bars ───────────── */
-function useItems(includeHidden: boolean) {
+export function useItems(includeHidden: boolean) {
   const t = useT();
   const groups = useNavGroups(includeHidden);
+  const hidden = usePrefs((s) => s.nav.hidden);
   const badges = useBadges();
   const go = useRouter((s) => s.go);
   const lastDoc = usePrefs((s) => s.lastDocId);
@@ -214,30 +202,53 @@ function useItems(includeHidden: boolean) {
         badge: badges[p],
         onClick: () => go({ page: p }),
         hideable: !UNHIDEABLE.includes(p),
+        hidden: hidden.includes(p),
       })),
     })),
     pinned: pinned
-      ? { id: "pinned", label: pinned.subject || pinned.number || t("nav.pinned"), Icon: Pin, iconClass: "text-warning", onClick: () => go({ page: "doc", id: pinned.id }) }
+      ? { id: "pinned", label: pinned.subject || pinned.number || t("nav.pinned"), Icon: Pin, pin: true, onClick: () => go({ page: "doc", id: pinned.id }) }
       : null,
   };
 }
 
-function ArrangeHint() {
+/** One-time hint: long-press to arrange. */
+export function ArrangeHint() {
   const t = useT();
   const seen = usePrefs((s) => s.nav.hintSeen);
+  const dock = usePrefs((s) => s.nav.position === "bottom");
   const setNav = usePrefs((s) => s.setNav);
-  if (seen) return null;
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    if (seen) return;
+    const h = window.setTimeout(() => setShow(true), 2500);
+    return () => window.clearTimeout(h);
+  }, [seen]);
+  if (seen || !show) return null;
   return (
-    <div className="u-rise no-print fixed bottom-5 left-1/2 z-[930] flex -translate-x-1/2 items-center gap-3 rounded-full border border-border bg-surface py-1.5 ps-4 pe-1.5 text-[12.5px] shadow-xl">
-      {t("nav.arrangeHint")}
-      <button type="button" onClick={() => setNav({ hintSeen: true })} className="u-press rounded-full bg-accent px-3 py-1 text-[12px] font-semibold text-accent-fg hover:bg-accent-hover">
-        {t("nav.gotIt")}
-      </button>
+    <div className={cn("no-print pointer-events-none fixed inset-x-0 z-[930] flex justify-center", dock ? "bottom-28" : "bottom-6")}>
+      <div className="u-rise pointer-events-auto flex items-center gap-3 rounded-2xl border border-border bg-surface/95 px-4 py-3 text-sm shadow-2xl backdrop-blur">
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent-strong"><Hand className="size-4" /></span>
+        <span>{t("nav.arrangeHint")}</span>
+        <button type="button" onClick={() => setNav({ hintSeen: true })} className="u-press rounded-lg bg-accent px-3 py-1 text-xs font-semibold text-accent-fg">{t("nav.gotIt")}</button>
+      </div>
     </div>
   );
 }
 
-function useArrangeExit(ref: React.RefObject<HTMLElement | null>) {
+export function DoneButton() {
+  const t = useT();
+  const arrange = useOverlay((s) => s.arrange);
+  const set = useOverlay((s) => s.set);
+  if (!arrange) return null;
+  return (
+    <button type="button" onClick={() => set({ arrange: false })} className="u-pop u-press flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-accent-fg shadow-lg">
+      <Check className="size-3.5" />
+      {t("nav.done")}
+    </button>
+  );
+}
+
+export function useArrangeExit(ref: React.RefObject<HTMLElement | null>) {
   const arrange = useOverlay((s) => s.arrange);
   const set = useOverlay((s) => s.set);
   useEffect(() => {
@@ -275,6 +286,28 @@ function offsetWithin(el: HTMLElement, container: HTMLElement) {
   return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
+/** The highlight stretches toward where it is heading while it glides there, then settles like a drop of ink. */
+function jelly(el: HTMLElement | null, dir: "up" | "down" | "left" | "right") {
+  if (!el || prefersReducedMotion()) return;
+  const vertical = dir === "up" || dir === "down";
+  const transformOrigin = { up: "50% 100%", down: "50% 0%", left: "100% 50%", right: "0% 50%" }[dir];
+  const at = (k: number, offset?: number) => ({ transform: vertical ? `scaleY(${k})` : `scaleX(${k})`, transformOrigin, offset });
+  el.animate([at(1, 0), at(1.28, 0.35), at(0.94, 0.75), at(1, 1)], { duration: 420, easing: "ease-out" });
+}
+
+function useJelly(box: { x: number; y: number } | null, glide: boolean, axis: "x" | "y") {
+  const ref = useRef<HTMLSpanElement>(null);
+  const prev = useRef<number | null>(null);
+  const at = box ? box[axis] : null;
+  useLayoutEffect(() => {
+    const p = prev.current;
+    prev.current = at;
+    if (!glide || p === null || at === null || Math.abs(at - p) <= 4) return;
+    jelly(ref.current, axis === "x" ? (at > p ? "right" : "left") : at > p ? "down" : "up");
+  }, [at, glide, axis]);
+  return ref;
+}
+
 function usePill(container: React.RefObject<HTMLElement | null>, activeKey: string, deps: unknown[]) {
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const measure = useCallback(() => {
@@ -297,7 +330,7 @@ function usePill(container: React.RefObject<HTMLElement | null>, activeKey: stri
 
 function ToolButton({ title, onClick, children, className }: { title: string; onClick: () => void; children: ReactNode; className?: string }) {
   return (
-    <button type="button" title={title} aria-label={title} onClick={onClick} className={cn("u-press grid size-9 shrink-0 place-items-center rounded-md text-sidebar-fg transition-colors hover:bg-sidebar-2 hover:text-sidebar-strong [&_svg]:size-4", className)}>
+    <button type="button" title={title} aria-label={title} onClick={onClick} className={cn("u-press flex size-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted hover:bg-sidebar-2 hover:text-sidebar-strong [&_svg]:size-4", className)}>
       {children}
     </button>
   );
@@ -322,7 +355,7 @@ export function TopBar({ auto }: { auto?: boolean }) {
   const navRef = useRef<HTMLElement>(null);
   const arrange = useArrangeExit(ref);
   const setOverlay = useOverlay((s) => s.set);
-  const { groups, pinned } = useItems(false);
+  const { groups, pinned } = useItems(arrange);
   const active = useActiveKey();
   const lang = usePrefs((s) => s.lang);
   const order = JSON.stringify(groups.map((g) => g.items.map((i) => i.id)));
@@ -351,51 +384,48 @@ export function TopBar({ auto }: { auto?: boolean }) {
   const compact = level >= 4;
   const box = usePill(navRef, active, [order, lang, !!pinned, arrange, level]);
   const glide = useGlide();
+  const pill = useJelly(box, glide, "x");
   useFlip(navRef, order);
 
   return (
     <header
       ref={ref}
       data-tauri-drag-region
-      className={cn("chrome no-print relative z-30 flex h-14 w-full shrink-0 select-none items-center gap-3 bg-sidebar pe-2 text-sidebar-fg", document.documentElement.dataset.navtone === "light" && "border-b border-border")}
+      className={cn("chrome no-print relative z-30 flex h-14 w-full shrink-0 select-none items-center bg-sidebar text-sidebar-fg", tight ? "gap-2" : "gap-3", !hasWindowButtons ? "px-4" : lang === "ar" ? "ps-0 pe-4" : "ps-4 pe-0")}
       style={{ viewTransitionName: auto ? undefined : "nav-top" }}
     >
-      <WindowButtons height={56} />
-      <div data-tauri-drag-region className="flex shrink-0 flex-col leading-none">
-        <span data-tauri-drag-region className="font-display text-[18px] font-bold tracking-tight text-sidebar-strong">UniArchive</span>
-        <span data-tauri-drag-region className="tabular mt-0.5 text-[9.5px] text-sidebar-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</span>
+      {/* Window buttons always sit on the right edge, as in Windows. */}
+      {hasWindowButtons && lang === "ar" && <><WindowButtons /><span className="h-6 w-px shrink-0 bg-white/10" /></>}
+      <div data-tauri-drag-region className="flex shrink-0 items-center gap-2">
+        <BrandMark className="pointer-events-none size-6" />
+        <div data-tauri-drag-region className="flex flex-col leading-none">
+          <span data-tauri-drag-region className="font-display text-lg font-semibold leading-tight text-sidebar-strong">UniArchive</span>
+          <span data-tauri-drag-region className="tabular text-2xs leading-none text-sidebar-muted" dir="ltr" style={{ textAlign: "start" }}>v{APP_VERSION}</span>
+        </div>
       </div>
-      <nav ref={navRef} data-tauri-drag-region className="bar-scroll no-scrollbar relative flex h-full min-w-0 flex-1 items-center overflow-x-auto">
+      <nav ref={navRef} data-tauri-drag-region className="no-scrollbar relative flex h-full min-w-0 flex-1 items-center overflow-x-auto">
         {box && (
           <span
             aria-hidden
-            className="pointer-events-none absolute rounded-md bg-sidebar-2"
-            style={{ left: box.x, width: box.w, top: box.y - 2, height: box.h + 4, transition: glide ? "left 320ms var(--ease-out), width 320ms var(--ease-out)" : "none" }}
+            ref={pill}
+            className="pointer-events-none absolute inset-y-3 rounded-md bg-sidebar-2"
+            style={{ left: box.x, width: box.w, transition: glide ? "left 320ms var(--ease-out), width 320ms var(--ease-out)" : "none" }}
           >
             <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-accent-on-dark" />
           </span>
         )}
         {groups.map((g, gi) => (
-          <div key={g.id} data-tauri-drag-region className="flex items-center">
+          <div key={g.id} data-tauri-drag-region className="flex shrink-0 items-center gap-0.5">
             {gi > 0 && <span className={cn("h-5 w-px shrink-0 bg-white/10", tight ? "mx-1" : "mx-1.5")} />}
-            {g.items.map((it) => (
-              <NavItem key={it.id} {...it} variant="top" group={g.id} active={active === it.id} tight={tight} compact={!arrange && (compact || (level >= 2 && g.id === "system") || (level >= 3 && g.id === "setup"))} />
+            {g.items.map((it, i) => (
+              <NavItem key={it.id} {...it} index={i} variant="top" group={g.id} active={active === it.id} tight={tight} compact={!arrange && (compact || (level >= 2 && g.id === "system") || (level >= 3 && g.id === "setup"))} />
             ))}
+            {g.id === "archive" && pinned && !arrange && <NavItem {...pinned} variant="top" active={active === "pinned"} tight={tight} compact={level >= 2} />}
           </div>
         ))}
-        {pinned && (
-          <div data-tauri-drag-region className="flex items-center">
-            <span className="mx-1.5 h-5 w-px shrink-0 bg-white/10" />
-            <NavItem {...pinned} label={truncate(pinned.label, 22)} variant="top" active={active === "pinned"} tight={tight} compact={compact} />
-          </div>
-        )}
         <span data-tauri-drag-region className="h-full min-w-4 flex-1" />
       </nav>
-      {arrange && (
-        <button type="button" onClick={() => setOverlay({ arrange: false })} className="u-pop u-press shrink-0 rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-semibold text-accent-fg hover:bg-accent-hover">
-          {t("nav.done")}
-        </button>
-      )}
+      <DoneButton />
       <UpdateButton />
       <ToolButton title={`${t("common.search")} (Ctrl K)`} onClick={() => setOverlay({ palette: true })}>
         <Search />
@@ -403,12 +433,10 @@ export function TopBar({ auto }: { auto?: boolean }) {
       <ToolButton title={resolvedTheme() === "dark" ? t("nav.themeLight") : t("nav.themeDark")} onClick={toggleTheme}>
         <ThemeIcon />
       </ToolButton>
-      <ArrangeHint />
+      {hasWindowButtons && lang !== "ar" && <><span className="h-6 w-px shrink-0 bg-white/10" /><WindowButtons /></>}
     </header>
   );
 }
-
-const truncate = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 /* ───────────── Side bar (start / end) ───────────── */
 export function SideBar({ side, auto }: { side: "start" | "end"; auto?: boolean }) {
@@ -422,11 +450,12 @@ export function SideBar({ side, auto }: { side: "start" | "end"; auto?: boolean 
   const lang = usePrefs((s) => s.lang);
   const mini = nav.size === "mini";
   const width = mini ? 68 : nav.width;
-  const { groups, pinned } = useItems(false);
+  const { groups, pinned } = useItems(arrange);
   const active = useActiveKey();
   const order = JSON.stringify(groups.map((g) => g.items.map((i) => i.id)));
   const box = usePill(navRef, active, [order, lang, mini, !!pinned, arrange, width]);
   const glide = useGlide();
+  const pill = useJelly(box, glide, "y");
   useFlip(navRef, order);
 
   const onResize = (e: React.PointerEvent) => {
@@ -450,224 +479,96 @@ export function SideBar({ side, auto }: { side: "start" | "end"; auto?: boolean 
   return (
     <aside
       ref={ref}
-      className={cn("chrome no-print relative z-30 flex h-full shrink-0 select-none flex-col bg-sidebar text-sidebar-fg transition-[width] duration-300 ease-out", document.documentElement.dataset.navtone === "light" && (side === "start" ? "border-e border-border" : "border-s border-border"))}
+      className={cn("chrome no-print relative z-30 flex h-full shrink-0 select-none flex-col bg-sidebar text-sidebar-fg transition-[width] duration-300 ease-out")}
       style={{ width, viewTransitionName: auto ? undefined : side === "start" ? (lang === "ar" ? "nav-right" : "nav-left") : lang === "ar" ? "nav-left" : "nav-right" }}
     >
-      <div className={cn("shrink-0", mini ? "px-2 pt-5 pb-4 text-center" : "px-5 pt-6 pb-5")}>
-        {mini ? (
-          <div className="font-display text-[19px] font-bold text-sidebar-strong">U</div>
-        ) : (
+      <div className={cn("flex shrink-0 items-center gap-3 pb-5 pt-6", mini ? "justify-center px-2" : "px-5")}>
+        {mini ? <span title="UniArchive"><BrandMark className="size-7" /></span> : (
           <>
-            <div className="font-display text-[19px] font-bold leading-tight text-sidebar-strong">UniArchive</div>
-            <div className="u-nav-label mt-0.5 text-[11.5px] text-sidebar-muted">{t("app.tagline")}</div>
+            <BrandMark className="size-8 shrink-0" />
+            <div className="u-nav-label min-w-0 leading-tight">
+              <div className="font-display text-xl font-semibold tracking-tight text-sidebar-strong">UniArchive</div>
+              <div className="truncate text-xs text-sidebar-muted">{t("app.tagline")}</div>
+            </div>
           </>
         )}
       </div>
-      <div className={cn("shrink-0", mini ? "px-3" : "px-3")}>
-        <button
-          type="button"
-          title={mini ? t("common.search") : undefined}
-          onClick={() => setOverlay({ palette: true })}
-          className={cn("u-press flex w-full items-center gap-2 rounded-md border border-white/[0.07] bg-sidebar-2/60 py-2 text-[12.5px] text-sidebar-muted transition-colors hover:text-sidebar-fg", mini ? "justify-center" : "px-2.5")}
-        >
-          <Search className="size-3.5 shrink-0" />
-          {!mini && (
-            <>
-              <span className="u-nav-label flex-1 text-start">{t("nav.search")}</span>
-              <kbd className="!border-white/10 !bg-transparent !text-sidebar-muted">Ctrl K</kbd>
-            </>
-          )}
-        </button>
-      </div>
-      <div ref={navRef} className="bar-scroll relative min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+      <button
+        type="button"
+        title={mini ? t("common.search") : undefined}
+        aria-label={t("common.search")}
+        onClick={() => setOverlay({ palette: true })}
+        className={cn("u-press mb-1 flex shrink-0 items-center gap-2.5 rounded-md border border-white/[0.07] bg-sidebar-2/60 py-2 text-xs text-sidebar-muted hover:border-white/15 hover:text-sidebar-fg", mini ? "mx-2 justify-center px-0" : "mx-3 px-3")}
+      >
+        <Search className="size-3.5 shrink-0" />
+        {!mini && (
+          <>
+            <span className="u-nav-label flex-1 text-start">{t("nav.search")}</span>
+            <span dir="ltr" className="rounded border border-white/10 px-1.5 text-2xs">Ctrl K</span>
+          </>
+        )}
+      </button>
+      <div ref={navRef} className={cn("relative min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4", mini ? "px-2" : "px-3")}>
         {box && (
           <span
             aria-hidden
+            ref={pill}
             className="pointer-events-none absolute rounded-md bg-sidebar-2"
-            style={{ top: box.y, height: box.h, insetInline: 12, transition: glide ? "top 320ms var(--ease-out), height 320ms var(--ease-out)" : "none" }}
+            style={{ top: box.y, height: box.h, insetInline: mini ? 8 : 12, transition: glide ? "top 320ms var(--ease-out), height 320ms var(--ease-out)" : "none" }}
           >
             <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-accent-on-dark" />
           </span>
         )}
-        {groups.map((g) => (
-          <div key={g.id} className="mt-5">
-            {mini ? <div className="mx-2 mb-2 h-px bg-white/10" /> : <div className="u-nav-label px-3 pb-2 text-[11px] font-semibold tracking-wide text-sidebar-muted">{g.title}</div>}
-            <div className="flex flex-col gap-0.5">
-              {g.items.map((it) => (
-                <NavItem key={it.id} {...it} variant="side" mini={mini} group={g.id} active={active === it.id} />
+        {groups.map((g, gi) => (
+          <div key={g.id} className="mt-5 first-of-type:mt-1">
+            {mini ? gi > 0 && <div className="mx-3 mb-3 border-t border-white/[0.07]" /> : <div className="u-nav-label px-3 pb-2 text-2xs font-semibold tracking-wide text-sidebar-muted">{g.title}</div>}
+            <div className="flex flex-col gap-px">
+              {g.items.map((it, i) => (
+                <NavItem key={it.id} {...it} index={i} variant="side" mini={mini} group={g.id} active={active === it.id} />
               ))}
+              {g.id === "archive" && pinned && !arrange && <NavItem {...pinned} variant="side" mini={mini} active={active === "pinned"} />}
             </div>
           </div>
         ))}
-        {pinned && (
-          <div className="mt-5">
-            {mini ? <div className="mx-2 mb-2 h-px bg-white/10" /> : <div className="px-3 pb-2 text-[11px] font-semibold tracking-wide text-sidebar-muted">{t("nav.pinned")}</div>}
-            <NavItem {...pinned} variant="side" mini={mini} active={active === "pinned"} />
-          </div>
-        )}
+        {arrange && <div className="sticky bottom-0 mt-3 flex justify-center pb-1"><DoneButton /></div>}
       </div>
-      <div className={cn("flex shrink-0 items-center gap-1 border-t border-white/[0.07] py-3", mini ? "flex-col px-2" : "px-4")}>
-        {arrange && (
-          <button type="button" onClick={() => setOverlay({ arrange: false })} className="u-pop u-press rounded-md bg-accent px-3 py-1.5 text-[12.5px] font-semibold text-accent-fg">
-            {t("nav.done")}
-          </button>
-        )}
+      <div className={cn("flex shrink-0 items-center border-t border-white/5 py-3 text-xs text-sidebar-muted", mini ? "flex-col gap-2 px-1" : "gap-0.5 px-4")}>
+        {!mini && <span className="tabular me-auto text-2xs opacity-70" dir="ltr">UniArchive v{APP_VERSION}</span>}
         <UpdateButton />
         <ToolButton title={resolvedTheme() === "dark" ? t("nav.themeLight") : t("nav.themeDark")} onClick={toggleTheme}>
           <ThemeIcon />
         </ToolButton>
-        {!mini && <span className="tabular ms-auto text-[11px] text-sidebar-muted" dir="ltr">v{APP_VERSION}</span>}
+        {!auto && (
+          <ToolButton title={t(mini ? "nav.expand" : "nav.collapse")} onClick={() => setNav({ size: mini ? "full" : "mini" })}>
+            <ChevronsLeft className={cn("transition-transform duration-500", ((lang === "ar") === (side === "start")) !== mini && "rotate-180")} />
+          </ToolButton>
+        )}
+        {mini && <span className="tabular text-2xs opacity-70" dir="ltr">v{APP_VERSION}</span>}
       </div>
       {!auto && (
         <div
           onPointerDown={onResize}
           onDoubleClick={() => setNav({ size: mini ? "full" : "mini" })}
-          className={cn("absolute inset-y-0 z-10 w-2 cursor-col-resize transition-colors hover:bg-accent-on-dark/20", side === "start" ? "-end-1" : "-start-1")}
-        />
+          className={cn("group absolute inset-y-0 z-10 w-2 cursor-col-resize", side === "start" ? "-end-1" : "-start-1")}
+        >
+          <span className="absolute inset-y-0 left-1/2 w-[2px] -translate-x-1/2 bg-accent opacity-0 transition-opacity duration-200 group-hover:opacity-60" />
+        </div>
       )}
-      <ArrangeHint />
     </aside>
-  );
-}
-
-/* ───────────── Dock (bottom) with magnification ───────────── */
-const TILE = 44;
-const RADIUS = 140;
-const MAXS = 1.36;
-
-export function Dock({ auto }: { auto?: boolean }) {
-  const t = useT();
-  const ref = useRef<HTMLDivElement>(null);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const arrange = useArrangeExit(ref);
-  const setOverlay = useOverlay((s) => s.set);
-  const mini = usePrefs((s) => s.nav.size === "mini");
-  const { groups, pinned } = useItems(false);
-  const active = useActiveKey();
-  const order = JSON.stringify(groups.map((g) => g.items.map((i) => i.id)));
-  useFlip(rowRef, order);
-
-  // Magnification: measure centres at rest, spring scales toward the cosine bump, write styles directly.
-  useEffect(() => {
-    const row = rowRef.current;
-    if (!row) return;
-    let tiles: HTMLElement[] = [];
-    let centers: number[] = [];
-    let cur: number[] = [];
-    let pointer: number | null = null;
-    let raf = 0;
-    const reduce = () => document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const measure = () => {
-      tiles = Array.from(row.querySelectorAll<HTMLElement>("[data-dock-tile]"));
-      tiles.forEach((el) => { el.style.transform = ""; (el.querySelector("[data-dock-face]") as HTMLElement).style.transform = ""; });
-      const z = usePrefs.getState().zoom / 100;
-      centers = tiles.map((el) => { const r = el.getBoundingClientRect(); return (r.left + r.width / 2) / z; });
-      cur = tiles.map(() => 1);
-    };
-    const frame = () => {
-      let moving = false;
-      const target = centers.map((c) => {
-        if (pointer === null || reduce()) return 1;
-        const d = Math.abs(pointer - c);
-        return d < RADIUS ? 1 + (MAXS - 1) * ((Math.cos((d / RADIUS) * Math.PI) + 1) / 2) : 1;
-      });
-      cur = cur.map((v, i) => {
-        const n = v + (target[i] - v) * 0.24;
-        if (Math.abs(n - target[i]) > 0.001) moving = true;
-        return Math.abs(n - target[i]) < 0.001 ? target[i] : n;
-      });
-      const grow = cur.map((s) => (s - 1) * TILE);
-      // Sort by screen x so RTL works the same.
-      const idx = centers.map((_, i) => i).sort((a, b) => centers[a] - centers[b]);
-      idx.forEach((i, k) => {
-        let shift = 0;
-        for (let m = 0; m < idx.length; m++) {
-          if (m === k) continue;
-          const g = grow[idx[m]] / 2;
-          shift += m < k ? g : -g;
-        }
-        shift *= 1.3;
-        tiles[i].style.transform = `translateX(${shift.toFixed(2)}px)`;
-        (tiles[i].querySelector("[data-dock-face]") as HTMLElement).style.transform = `scale(${cur[i].toFixed(4)})`;
-      });
-      raf = moving ? requestAnimationFrame(frame) : 0;
-    };
-    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-    const z = () => usePrefs.getState().zoom / 100;
-    const onMove = (e: PointerEvent) => { pointer = e.clientX / z(); kick(); };
-    const onLeave = () => { pointer = null; kick(); };
-    measure();
-    row.addEventListener("pointermove", onMove);
-    row.addEventListener("pointerleave", onLeave);
-    const ro = new ResizeObserver(() => { if (pointer === null && !raf) measure(); });
-    ro.observe(row);
-    window.addEventListener("resize", measure);
-    return () => {
-      cancelAnimationFrame(raf);
-      row.removeEventListener("pointermove", onMove);
-      row.removeEventListener("pointerleave", onLeave);
-      ro.disconnect();
-      window.removeEventListener("resize", measure);
-    };
-  }, [order, mini, !!pinned, arrange]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <div
-      ref={ref}
-      className="chrome no-print pointer-events-auto flex select-none items-end gap-2 rounded-[22px] border border-white/10 bg-sidebar px-3 pt-2 text-sidebar-fg shadow-2xl"
-      style={{ viewTransitionName: auto ? undefined : "nav-bottom" }}
-    >
-      <div className="flex shrink-0 flex-col justify-center self-center pe-2 ps-1">
-        <span className="font-display text-[15px] font-bold leading-tight text-sidebar-strong">UniArchive</span>
-        <span className="tabular text-[9.5px] text-sidebar-muted" dir="ltr">v{APP_VERSION}</span>
-      </div>
-      <div ref={rowRef} className="flex items-end gap-2 px-5 py-2">
-        {groups.map((g, gi) => (
-          <div key={g.id} className="flex items-end gap-2">
-            {gi > 0 && <span className="mb-6 h-8 w-px self-end bg-white/10" />}
-            {g.items.map((it) => (
-              <NavItem key={it.id} {...it} variant="dock" mini={mini} group={g.id} active={active === it.id} />
-            ))}
-          </div>
-        ))}
-        {pinned && (
-          <>
-            <span className="mb-6 h-8 w-px self-end bg-white/10" />
-            <NavItem {...pinned} label={truncate(pinned.label, 14)} variant="dock" mini={mini} active={active === "pinned"} />
-          </>
-        )}
-      </div>
-      <div className="flex shrink-0 flex-col items-center gap-1 self-center pb-2">
-        {arrange ? (
-          <button type="button" onClick={() => setOverlay({ arrange: false })} className="u-pop u-press rounded-md bg-accent px-3 py-1.5 text-[12px] font-semibold text-accent-fg">
-            {t("nav.done")}
-          </button>
-        ) : (
-          <div className="flex gap-1">
-            <UpdateButton />
-            <ToolButton title={`${t("common.search")} (Ctrl K)`} onClick={() => setOverlay({ palette: true })}>
-              <Search />
-            </ToolButton>
-            <ToolButton title={resolvedTheme() === "dark" ? t("nav.themeLight") : t("nav.themeDark")} onClick={toggleTheme}>
-              <ThemeIcon />
-            </ToolButton>
-          </div>
-        )}
-      </div>
-      <ArrangeHint />
-    </div>
   );
 }
 
 /* ───────────── Slim title bar (32 px) ───────────── */
 export function TitleBar() {
   return (
-    <div data-tauri-drag-region className="chrome no-print flex h-8 shrink-0 select-none items-center gap-2 bg-sidebar pe-3 text-sidebar-fg">
-      <WindowButtons height={32} />
-      <img src="/app-mark.svg" alt="" className="size-4" draggable={false} />
-      <span data-tauri-drag-region className="font-display text-[12.5px] font-bold text-sidebar-strong">UniArchive</span>
-      <span data-tauri-drag-region className="tabular text-[11px] text-sidebar-muted" dir="ltr">v{APP_VERSION}</span>
-      <span data-tauri-drag-region className="h-full flex-1" />
+    <div data-tauri-drag-region dir="ltr" className="chrome no-print relative z-50 flex h-8 shrink-0 select-none items-center bg-sidebar ps-3 text-sidebar-muted">
+      <span data-tauri-drag-region className="pointer-events-none flex items-center gap-2 text-xs">
+        <BrandMark className="size-4" />
+        <b className="font-display text-xs font-semibold text-sidebar-strong">UniArchive</b>
+        <span className="tabular opacity-70">v{APP_VERSION}</span>
+      </span>
+      <div data-tauri-drag-region className="h-full flex-1" />
+      <WindowButtons />
     </div>
   );
 }

@@ -46,7 +46,7 @@ export function Combobox({ value, onChange, suggestions, placeholder, id, invali
             onPointerEnter={() => setActive(i)}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => { onChange(s); setOpen(false); }}
-            className={cn("cursor-pointer truncate rounded-md px-2.5 py-1.5 text-[13px]", i === active && "bg-surface-2")}
+            className={cn("cursor-pointer truncate rounded-md px-2.5 py-1.5 text-sm", i === active && "bg-surface-2")}
           >
             {s}
           </div>
@@ -80,7 +80,7 @@ export function TagInput({ value, onChange, suggestions = [], placeholder }: { v
         className={cn(inputClass, "flex min-h-9 cursor-text flex-wrap items-center gap-1.5 px-2 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-ring/40")}
       >
         {value.map((tag) => (
-          <span key={tag} className="u-pop inline-flex items-center gap-1 rounded-full border border-accent/20 bg-accent-soft py-0.5 ps-2 pe-1 text-[12px] font-medium text-accent-strong">
+          <span key={tag} className="u-pop inline-flex items-center gap-1 rounded-full border border-accent/20 bg-accent-soft py-0.5 ps-2 pe-1 text-xs font-medium leading-4 text-accent-strong">
             {tag}
             <button type="button" aria-label={t("common.delete")} onClick={(e) => { e.stopPropagation(); onChange(value.filter((x) => x !== tag)); }} className="grid size-4 place-items-center rounded-full hover:bg-accent/15">
               <X className="size-3" />
@@ -100,12 +100,12 @@ export function TagInput({ value, onChange, suggestions = [], placeholder }: { v
           }}
           onBlur={() => q && add(q)}
           placeholder={value.length ? "" : placeholder}
-          className="h-6 min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted/70"
+          className="h-6 min-w-24 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
         />
       </div>
       <Popover anchor={box} open={open && shown.length > 0} onClose={() => setOpen(false)} matchWidth className="p-1">
         {shown.map((s, i) => (
-          <div key={s} onPointerEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => add(s)} className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-[13px]", i === active && "bg-surface-2")}>
+          <div key={s} onPointerEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => add(s)} className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-sm", i === active && "bg-surface-2")}>
             {s}
           </div>
         ))}

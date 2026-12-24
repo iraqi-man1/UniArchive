@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, FilePlus2, FileText, Keyboard, Moon, Search, Sparkles, Maximize2 } from "lucide-react";
+import { CornerDownLeft, FilePlus2, FileText, Keyboard, Moon, Search, Sparkles, Maximize2 } from "lucide-react";
 import { cn, normalize } from "../../lib/cn";
 import { matchesFields, searchKey, snippet } from "../../lib/ocr";
 import { fmtDate, useT } from "../../lib/i18n";
@@ -24,7 +24,6 @@ export function CommandPalette() {
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => { if (open) { setQ(""); setActive(0); } }, [open]);
   const close = () => set({ palette: false });
-  const Arrow = lang === "ar" ? ArrowLeft : ArrowRight;
 
   const rows = useMemo<Row[]>(() => {
     const n = normalize(q);
@@ -64,44 +63,54 @@ export function CommandPalette() {
   let lastGroup = "";
 
   return (
-    <Dialog open={open} onClose={close} title={<span className="flex items-center gap-2"><Search className="size-4 text-muted" />{t("common.search")}</span>} className="self-start mt-[12vh]">
-      <input
-        autoFocus
-        value={q}
-        onChange={(e) => { setQ(e.target.value); setActive(0); }}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(rows.length - 1, a + 1)); }
-          if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
-          if (e.key === "Enter" && rows[active]) { e.preventDefault(); runRow(rows[active]); }
-        }}
-        placeholder={t("palette.placeholder")}
-        className="mb-3 h-11 w-full rounded-lg border border-border-strong/80 bg-surface px-3.5 text-[14.5px] outline-none focus:border-accent focus:ring-2 focus:ring-ring/40"
-      />
-      <div ref={listRef} className="-mx-2 max-h-[50vh] overflow-y-auto">
-        {rows.length === 0 && <div className="px-3 py-6 text-center text-[13px] text-muted">{t("common.noResults")}</div>}
+    <Dialog open={open} onClose={close} title={t("common.search")} bare className="mt-[12vh] w-[min(640px,calc(100vw-2rem))] self-start overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-border px-4">
+        <Search className="size-4.5 shrink-0 text-muted" />
+        <input
+          autoFocus
+          dir="auto"
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setActive(0); }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowDown") { e.preventDefault(); setActive((a) => Math.min(rows.length - 1, a + 1)); }
+            if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(0, a - 1)); }
+            if (e.key === "Enter" && rows[active]) { e.preventDefault(); runRow(rows[active]); }
+          }}
+          placeholder={t("palette.placeholder")}
+          className="h-13 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
+        />
+        <kbd>Esc</kbd>
+      </div>
+      <div ref={listRef} role="listbox" className="max-h-[52vh] overflow-y-auto p-2">
+        {rows.length === 0 && <div className="px-3 py-8 text-center text-sm text-muted">{t("common.noResults")}</div>}
         {rows.map((r, i) => {
           const head = r.group !== lastGroup ? t(`palette.${r.group}` as const) : null;
           lastGroup = r.group;
           return (
-            <div key={r.key}>
-              {head && <div className="px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-muted">{head}</div>}
+            <div key={r.key} className="u-fade" style={{ animationDelay: `${Math.min(i, 10) * 18}ms` }}>
+              {head && <div className="px-3 pb-1 pt-2.5 text-2xs font-semibold tracking-wide text-muted">{head}</div>}
               <button
                 type="button"
+                role="option"
+                aria-selected={i === active}
                 data-i={i}
                 onPointerMove={() => setActive(i)}
                 onClick={() => runRow(r)}
-                className={cn("flex w-full items-center gap-3 rounded-md px-3 py-2 text-start text-[13.5px] [&_svg]:size-4", i === active ? "bg-accent-soft text-accent-strong" : "text-fg")}
+                className={cn("flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-sm transition-colors", i === active ? "bg-accent-soft text-accent-strong" : "text-fg")}
               >
-                <span className={cn("shrink-0", i !== active && "text-muted")}>{r.icon}</span>
+                <span className={cn("flex size-7 shrink-0 items-center justify-center rounded-md border [&_svg]:size-4", i === active ? "border-accent/30 bg-surface" : "border-border bg-surface-2 text-muted")}>{r.icon}</span>
                 <span className="min-w-0 flex-1 truncate" dir="auto">{r.label}</span>
-                {r.hint && <span className="tabular shrink-0 text-[11.5px] text-muted" dir="auto">{r.hint}</span>}
-                {i === active && <Arrow className="shrink-0" />}
+                {r.hint && <span className="tabular shrink-0 text-xs text-muted" dir="auto">{r.hint}</span>}
+                {i === active && <CornerDownLeft className="size-3.5 shrink-0 opacity-70" />}
               </button>
             </div>
           );
         })}
       </div>
-      <div className="mt-3 border-t border-border pt-2 text-center text-[11.5px] text-muted">{t("palette.hint")}</div>
+      <div className="flex items-center gap-4 border-t border-border bg-surface-2/60 px-4 py-2 text-xs text-muted">
+        <span>{t("palette.hint")}</span>
+        <span className="ms-auto" dir="ltr">Ctrl K</span>
+      </div>
     </Dialog>
   );
 }
@@ -110,6 +119,7 @@ export function ShortcutsPanel() {
   const open = useOverlay((s) => s.shortcuts);
   const set = useOverlay((s) => s.set);
   const t = useT();
+  let n = 0;
   const groups: { title: string; rows: [string[], string][] }[] = [
     { title: t("sc.general"), rows: [[["Ctrl", "K"], t("sc.search")], [["?"], t("sc.panel")], [["F11"], t("sc.focus")], [["Esc"], t("sc.close")], [["Ctrl", "+"], t("sc.zoom")], [["Ctrl", "0"], t("common.reset")]] },
     { title: t("sc.nav"), rows: [[["Alt", "←"], t("sc.back")], [["Enter"], t("sc.next")], [["↑", "↓"], t("sc.rows")], [["Enter"], t("sc.openRow")]] },
@@ -117,19 +127,19 @@ export function ShortcutsPanel() {
     { title: "✋", rows: [[["⇆"], t("sc.swipe")], [["⏱"], t("sc.longPress")], [["🖱"], t("sc.rightClick")]] },
   ];
   return (
-    <Dialog open={open} onClose={() => set({ shortcuts: false })} title={t("sc.title")} wide>
-      <div className="grid gap-6 sm:grid-cols-2">
+    <Dialog open={open} onClose={() => set({ shortcuts: false })} title={<span className="flex items-center gap-2"><Keyboard className="size-5 text-accent" />{t("sc.title")}</span>} className="w-[min(94vw,880px)]">
+      <div className="grid gap-6 md:grid-cols-2">
         {groups.map((g) => (
           <div key={g.title}>
-            <h4 className="mb-2 text-[12px] font-semibold tracking-wide text-muted">{g.title}</h4>
-            <div className="flex flex-col divide-y divide-border rounded-lg border border-border">
+            <div className="mb-2 text-xs font-semibold tracking-wide text-muted">{g.title}</div>
+            <ul className="flex flex-col gap-1.5">
               {g.rows.map(([keys, label], i) => (
-                <div key={i} className="flex items-center justify-between gap-3 px-3 py-2 text-[13px]">
+                <li key={i} className="u-fade flex items-center justify-between gap-3 text-sm" style={{ animationDelay: `${Math.min(n++, 24) * 22}ms` }}>
                   <span>{label}</span>
-                  <span className="flex gap-1" dir="ltr">{keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>
-                </div>
+                  <span className="flex shrink-0 gap-1" dir="ltr">{keys.map((k) => <kbd key={k}>{k}</kbd>)}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         ))}
       </div>

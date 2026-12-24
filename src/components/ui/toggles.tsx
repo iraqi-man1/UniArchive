@@ -14,15 +14,15 @@ export function Checkbox({ checked, onChange, label, indeterminate, className, "
       aria-label={ariaLabel}
       disabled={disabled}
       onClick={(e) => { e.stopPropagation(); onChange(!checked); }}
-      className={cn("group inline-flex items-center gap-2 text-[13.5px] outline-none disabled:opacity-50", className)}
+      className={cn("group inline-flex items-center gap-2 align-middle text-sm outline-none disabled:opacity-50", className)}
     >
       <span
         className={cn(
-          "grid size-[18px] shrink-0 place-items-center rounded-[5px] border transition-[background-color,border-color,box-shadow] duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring/50",
-          on ? "border-accent bg-accent text-accent-fg" : "border-border-strong bg-surface group-hover:border-muted",
+          "inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring/40",
+          on ? "border-accent bg-accent text-accent-fg" : "border-border-strong bg-surface group-hover:border-accent",
         )}
       >
-        {indeterminate ? <Minus className="u-pop size-3" strokeWidth={3} /> : checked ? <Check className="u-pop size-3" strokeWidth={3} /> : null}
+        {indeterminate ? <Minus className="size-3" strokeWidth={3} /> : checked ? <Check className="size-3" strokeWidth={3} /> : null}
       </span>
       {label}
     </button>
@@ -37,13 +37,13 @@ export function Radio<V extends string>({ value, options, onChange, className }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)} className="group flex items-start gap-2.5 text-start text-[13.5px] outline-none">
-            <span className={cn("mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-ring/50", on ? "border-accent" : "border-border-strong group-hover:border-muted")}>
-              <span className={cn("size-2.5 rounded-full bg-accent transition-transform duration-200 [transition-timing-function:var(--ease-spring)]", on ? "scale-100" : "scale-0")} />
+          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)} className="group flex items-start gap-2.5 text-start text-sm outline-none">
+            <span className={cn("mt-0.5 inline-flex size-[18px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring/40", on ? "border-accent" : "border-border-strong")}>
+              {on && <span className="size-2 rounded-full bg-accent" />}
             </span>
             <span>
               <span className="block">{o.label}</span>
-              {o.hint && <span className="block text-[12px] text-muted">{o.hint}</span>}
+              {o.hint && <span className="block text-xs text-muted">{o.hint}</span>}
             </span>
           </button>
         );
@@ -59,14 +59,14 @@ export function Switch({ checked, onChange, label, hint, className, "aria-label"
     <button type="button" role="switch" aria-checked={checked} aria-label={ariaLabel} onClick={() => onChange(!checked)} className={cn("group flex w-full items-center justify-between gap-4 text-start outline-none", className)}>
       {(label || hint) && (
         <span className="min-w-0">
-          {label && <span className="block text-[13.5px]">{label}</span>}
-          {hint && <span className="block text-[12px] text-muted">{hint}</span>}
+          {label && <span className="block text-sm">{label}</span>}
+          {hint && <span className="block text-xs text-muted">{hint}</span>}
         </span>
       )}
-      <span className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 group-focus-visible:ring-2 group-focus-visible:ring-ring/50 group-focus-visible:ring-offset-1", checked ? "bg-accent" : "bg-border-strong")}>
+      <span className={cn("relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors group-focus-visible:ring-2 group-focus-visible:ring-ring", checked ? "bg-accent" : "bg-border-strong")}>
         <span
           className={cn(
-            "absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-[inset-inline-start] duration-300 [transition-timing-function:var(--ease-spring)]",
+            "absolute size-4 rounded-full bg-white shadow transition-[inset-inline-start]",
             checked ? "start-[18px]" : "start-0.5",
           )}
         />
@@ -75,33 +75,30 @@ export function Switch({ checked, onChange, label, hint, className, "aria-label"
   );
 }
 
-/** 2–4 options in a pill group; active segment is a raised surface. */
-export function Segmented<V extends string>({ value, options, onChange, className, size = "md" }: {
-  value: V; options: { value: V; label: ReactNode; icon?: ReactNode; title?: string }[]; onChange: (v: V) => void; className?: string; size?: "sm" | "md";
+/** Pick one: the chosen option's bubble is shaded, as on an answer sheet. */
+export function Segmented<V extends string>({ value, options, onChange, className }: {
+  value: V; options: { value: V; label: ReactNode; title?: string }[]; onChange: (v: V) => void; className?: string;
 }) {
   return (
-    <div role="radiogroup" className={cn("inline-flex rounded-lg border border-border bg-surface-2 p-0.5", className)}>
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <button
-            key={o.value}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            title={o.title}
-            onClick={() => onChange(o.value)}
-            className={cn(
-              "u-press inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium outline-none transition-[background-color,color,box-shadow] duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-4",
-              size === "sm" ? "h-7 px-2.5 text-[12.5px]" : "h-8 px-3 text-[13px]",
-              on ? "bg-surface text-fg shadow-[0_1px_2px_rgb(16_24_40/.12),0_0_0_1px_var(--border)]" : "text-muted hover:text-fg",
-            )}
-          >
-            {o.icon}
-            {o.label}
-          </button>
-        );
-      })}
+    <div role="radiogroup" className={cn("inline-flex rounded-md border border-border bg-surface-2 p-0.5", className)}>
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          title={o.title}
+          aria-label={typeof o.label === "string" ? undefined : o.title}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] px-2.5 py-1 text-xs font-medium transition-colors",
+            value === o.value ? "bg-surface text-fg shadow-sm ring-1 ring-border" : "text-muted hover:text-fg",
+          )}
+        >
+          <span aria-hidden className="u-bubble" />
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }

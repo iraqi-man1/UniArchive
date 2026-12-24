@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  CheckCircle2, Download, Eye, FileX2, History, Link2, Lock, MapPin, MoreHorizontal, Paperclip, Plus, RotateCcw, Save, Star, Trash2, X,
-  Printer, ScanText, Copy, ScanLine,
+  CheckCircle2, Download, Eye, FileX2, Link2, Lock, MoreHorizontal, Paperclip, Plus, RotateCcw, Save, Star, Trash2, X,
+  Printer, ScanText, Copy, ScanLine 
 } from "lucide-react";
 import { cn, formatBytes, normalize } from "../lib/cn";
 import { fmtDate, useT } from "../lib/i18n";
@@ -64,7 +64,7 @@ function DocTabs({ current }: { current: string | null }) {
           onMouseDown={(e) => e.button === 1 && e.preventDefault()}
           onClick={() => go({ page: "doc", id: d.id })}
           title={t("doc.closeTab")}
-          className={cn("group flex max-w-56 shrink-0 cursor-pointer items-center gap-2 px-3 py-2.5 text-[13px] transition-colors", d.id === current ? "font-semibold text-fg" : "text-muted hover:text-fg")}
+          className={cn("group flex max-w-56 shrink-0 cursor-pointer items-center gap-2 px-3 py-2.5 text-sm transition-colors", d.id === current ? "font-semibold text-fg" : "text-muted hover:text-fg")}
         >
           <span className="truncate" dir="auto">{d.subject || d.number || t("doc.untitled")}</span>
           <button type="button" aria-label={t("common.close")} onClick={(e) => { e.stopPropagation(); closeTab(d.id); }} className="grid size-5 place-items-center rounded opacity-0 hover:bg-surface-2 group-hover:opacity-100">
@@ -100,7 +100,7 @@ function OcrText({ docId, att }: { docId: string; att: AttachmentMeta }) {
     return (
       <div className="flex h-[60vh] flex-col items-center justify-center gap-3 text-muted">
         <ScanText className="size-10 text-accent" />
-        <span className="text-[13px]">{p !== undefined ? t("ocr.reading", { p: Math.round(p * 100) }) : t("ocr.queued")}</span>
+        <span className="text-sm">{p !== undefined ? t("ocr.reading", { p: Math.round(p * 100) }) : t("ocr.queued")}</span>
         <div className="h-1.5 w-56 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${Math.round((p ?? 0) * 100)}%` }} /></div>
       </div>
     );
@@ -109,7 +109,7 @@ function OcrText({ docId, att }: { docId: string; att: AttachmentMeta }) {
     return (
       <EmptyState
         className="h-[60vh]"
-        art={<ScanText className="size-14 text-muted" />}
+        icon={<ScanText />}
         title={att.text === undefined ? (att.ocrFailed ? t("ocr.failed") : t("ocr.none")) : t("ocr.empty")}
         action={<Button variant="primary" onClick={run}><ScanText />{att.text === undefined && !att.ocrFailed ? t("ocr.read") : t("ocr.reread")}</Button>}
       />
@@ -125,11 +125,11 @@ function OcrText({ docId, att }: { docId: string; att: AttachmentMeta }) {
         {pages.map((pg, i) => (
           <section key={i}>
             {pages.length > 1 && (
-              <div className="my-3 flex items-center gap-3 text-[11.5px] font-medium text-muted first:mt-0">
+              <div className="my-3 flex items-center gap-3 text-xs font-medium text-muted first:mt-0">
                 <span className="h-px flex-1 bg-border" />{t("ocr.page", { n: i + 1 })}<span className="h-px flex-1 bg-border" />
               </div>
             )}
-            <p dir="auto" className="whitespace-pre-wrap text-[13.5px] leading-7 select-text">{pg || "—"}</p>
+            <p dir="auto" className="whitespace-pre-wrap text-sm leading-7 select-text">{pg || "—"}</p>
           </section>
         ))}
       </div>
@@ -184,12 +184,11 @@ function Preview({ docId, att: picked, onClose }: { docId: string; att: Attachme
             <span dir="auto" className="truncate">{att?.name}</span>
             {canRead && (
               <Segmented
-                size="sm"
                 value={tab}
                 onChange={setTab}
                 options={[
-                  { value: "view", label: t("ocr.tabView"), icon: <Eye /> },
-                  { value: "text", label: t("ocr.tabText"), icon: <ScanText /> },
+                  { value: "view", label: t("ocr.tabView") },
+                  { value: "text", label: t("ocr.tabText") },
                 ]}
               />
             )}
@@ -212,7 +211,7 @@ function Preview({ docId, att: picked, onClose }: { docId: string; att: Attachme
             ) : isPdf && blob ? (
               <PdfViewer blob={blob} onPage={setPage} />
             ) : (
-              <EmptyState art={<FileX2 className="size-14 text-muted" />} title={att?.name ?? ""} body={t("print.unsupported")} action={<Button onClick={save}><Download />{t("doc.saveCopy")}</Button>} />
+              <EmptyState icon={<FileX2 />} title={att?.name ?? ""} body={t("print.unsupported")} action={<Button onClick={save}><Download />{t("doc.saveCopy")}</Button>} />
             )}
           </div>
         )}
@@ -238,13 +237,13 @@ function RefPicker({ doc, onAdd }: { doc: ArchiveDoc; onAdd: (id: string) => voi
     <>
       <Button ref={btn} size="sm" variant="ghost" onClick={() => { setQ(""); setOpen((o) => !o); }}><Plus />{t("doc.addRef")}</Button>
       <Popover anchor={btn} open={open} onClose={() => setOpen(false)} width={340} className="p-2">
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("doc.searchRefs")} className="mb-1 h-8 w-full rounded-md bg-surface-2 px-2.5 text-[13px] outline-none" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("doc.searchRefs")} className="mb-1 h-8 w-full rounded-md bg-surface-2 px-2.5 text-sm outline-none" />
         <div className="max-h-64 overflow-y-auto">
-          {list.length === 0 && <div className="px-2 py-3 text-center text-[12.5px] text-muted">{t("common.noResults")}</div>}
+          {list.length === 0 && <div className="px-2 py-3 text-center text-xs text-muted">{t("common.noResults")}</div>}
           {list.map((d) => (
             <button key={d.id} type="button" onClick={() => { onAdd(d.id); setOpen(false); }} className="flex w-full flex-col items-start rounded-md px-2.5 py-1.5 text-start hover:bg-surface-2">
-              <span className="w-full truncate text-[13px] font-medium" dir="auto">{d.subject || t("doc.untitled")}</span>
-              <span className="tabular text-[11.5px] text-muted">{d.number} · {fmtDate(d.date, lang)}</span>
+              <span className="w-full truncate text-sm font-medium" dir="auto">{d.subject || t("doc.untitled")}</span>
+              <span className="tabular text-xs text-muted">{d.number} · {fmtDate(d.date, lang)}</span>
             </button>
           ))}
         </div>
@@ -374,7 +373,7 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
     <Page dockPad={dock}>
       {stored && <DocTabs current={stored.id} />}
       {/* Header */}
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 border-b border-border pb-4">
         <div className="min-w-0">
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             <Badge tone="accent">{t(`kind.${draft.kind}`)}</Badge>
@@ -383,8 +382,8 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
             {deleted && <Badge tone="danger"><Trash2 />{t("doc.trashed")}</Badge>}
             {dirty && !isNew && <Badge tone="warning">{t("doc.unsaved")}</Badge>}
           </div>
-          <h1 className="font-display text-[22px] font-bold leading-snug" dir="auto">{draft.subject || (isNew ? t("page.newDoc") : t("doc.untitled"))}</h1>
-          {draft.number && <p className="tabular mt-1 text-[13.5px] text-muted" dir="auto">{draft.number} · {fmtDate(draft.date, lang)}</p>}
+          <h1 className="font-display text-2xl font-semibold leading-snug" dir="auto">{draft.subject || (isNew ? t("page.newDoc") : t("doc.untitled"))}</h1>
+          {draft.number && <p className="tabular mt-1 text-sm text-muted" dir="auto">{draft.number} · {fmtDate(draft.date, lang)}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {deleted ? (
@@ -419,7 +418,6 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
                   onChange={(k) => set("kind", k)}
                   options={DOC_KINDS.map((k) => ({ value: k, label: t(`kind.${k}`) }))}
                   className="flex w-full flex-wrap"
-                  size="sm"
                 />
               </Field>
               <Field label={t("doc.number")} htmlFor="f-num">
@@ -468,7 +466,7 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
           </Card>
 
           <Card>
-            <CardHeader title={t("doc.location")} icon={<MapPin />} />
+            <CardHeader title={t("doc.location")} />
             <CardBody className="grid gap-4 sm:grid-cols-3">
               {(["cabinet", "shelf", "box"] as const).map((k) => (
                 <Field key={k} label={t(`doc.${k}`)}>
@@ -481,7 +479,7 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
 
         <div className="u-stagger flex min-w-0 flex-col gap-4">
           <Card>
-            <CardHeader title={t("doc.attachments")} icon={<Paperclip />} actions={draft.attachments.length ? <span className="tabular text-[12px] text-muted">{draft.attachments.length}</span> : undefined} />
+            <CardHeader title={t("doc.attachments")} actions={draft.attachments.length ? <span className="tabular text-xs text-muted">{draft.attachments.length}</span> : undefined} />
             <CardBody className="flex flex-col gap-3">
               <button
                 type="button"
@@ -490,12 +488,12 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
                 className="u-press flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed border-border-strong/70 px-4 py-6 text-center transition-colors hover:border-accent hover:bg-accent-soft/40 disabled:opacity-50"
               >
                 <Paperclip className="size-5 text-accent" />
-                <span className="text-[13px] font-medium">{t("doc.dropFiles")}</span>
-                <span className="text-[11.5px] text-muted">{t("doc.dropHint")}</span>
+                <span className="text-sm font-medium">{t("doc.dropFiles")}</span>
+                <span className="text-xs text-muted">{t("doc.dropHint")}</span>
               </button>
               <Button disabled={deleted} onClick={() => setScanOpen(true)}><ScanLine />{t("scan.button")}</Button>
               {draft.attachments.length === 0 ? (
-                <p className="py-2 text-center text-[12.5px] text-muted">{t("doc.noAttachments")}</p>
+                <p className="py-2 text-center text-xs text-muted">{t("doc.noAttachments")}</p>
               ) : (
                 <ul className="u-stagger flex flex-col gap-1">
                   {draft.attachments.map((a) => (
@@ -512,9 +510,9 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
                     >
                       <DocIcon type={a.type} className="size-5 shrink-0" />
                       <button type="button" onClick={() => setPreview(a)} className="min-w-0 flex-1 text-start">
-                        <span className="block truncate text-[13px] font-medium" dir="auto">{a.name}</span>
+                        <span className="block truncate text-sm font-medium" dir="auto">{a.name}</span>
                         <span className="flex items-center gap-2">
-                          <span className="tabular text-[11.5px] text-muted" dir="ltr">{formatBytes(a.size)}</span>
+                          <span className="tabular text-xs text-muted" dir="ltr">{formatBytes(a.size)}</span>
                           <OcrStatus att={a} />
                         </span>
                       </button>
@@ -527,15 +525,15 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
           </Card>
 
           <Card>
-            <CardHeader title={t("doc.refs")} icon={<Link2 />} actions={!deleted && <RefPicker doc={draft} onAdd={(rid) => set("refs", [...draft.refs, rid])} />} />
+            <CardHeader title={t("doc.refs")} actions={!deleted && <RefPicker doc={draft} onAdd={(rid) => set("refs", [...draft.refs, rid])} />} />
             <CardBody className="flex flex-col gap-1 py-3">
-              {refs.length + backRefs.length === 0 && <p className="py-2 text-center text-[12.5px] text-muted">—</p>}
+              {refs.length + backRefs.length === 0 && <p className="py-2 text-center text-xs text-muted">—</p>}
               {[...refs, ...backRefs].map((d) => (
                 <div key={d.id} className="group flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface-2">
                   <Link2 className="size-3.5 shrink-0 text-muted" />
                   <button type="button" onClick={() => navigate({ page: "doc", id: d.id })} className="min-w-0 flex-1 text-start">
-                    <span className="block truncate text-[13px]" dir="auto">{d.subject || t("doc.untitled")}</span>
-                    <span className="tabular block text-[11.5px] text-muted" dir="auto">{d.number} · {t(`kind.${d.kind}`)}</span>
+                    <span className="block truncate text-sm" dir="auto">{d.subject || t("doc.untitled")}</span>
+                    <span className="tabular block text-xs text-muted" dir="auto">{d.number} · {t(`kind.${d.kind}`)}</span>
                   </button>
                   {draft.refs.includes(d.id) && (
                     <button type="button" aria-label={t("common.delete")} onClick={() => set("refs", draft.refs.filter((x) => x !== d.id))} className="grid size-6 place-items-center rounded text-muted opacity-0 hover:bg-surface hover:text-danger group-hover:opacity-100">
@@ -549,15 +547,15 @@ export function DocPage({ id, kind }: { id?: string; kind?: string }) {
 
           {stored && stored.history.length > 0 && (
             <Card>
-              <CardHeader title={t("doc.history")} icon={<History />} />
+              <CardHeader title={t("doc.history")} />
               <CardBody className="py-3">
                 <ol className="relative flex flex-col gap-3 border-s border-border ps-4">
                   {[...stored.history].reverse().slice(0, 12).map((h, i) => (
-                    <li key={i} className="relative text-[12.5px]">
+                    <li key={i} className="relative text-xs">
                       <span className="absolute -start-[21px] top-1 size-2.5 rounded-full border-2 border-surface bg-accent" />
                       <span className="font-medium">{t(`doc.${h.action === "status" ? "statusChanged" : h.action}`)}</span>
                       {h.note && <span className="text-muted"> · {t(`status.${h.note as ArchiveDoc["status"]}`)}</span>}
-                      <span className="tabular block text-[11.5px] text-muted">{fmtDate(h.at, lang, { dateStyle: "medium", timeStyle: "short" })}</span>
+                      <span className="tabular block text-xs text-muted">{fmtDate(h.at, lang, { dateStyle: "medium", timeStyle: "short" })}</span>
                     </li>
                   ))}
                 </ol>

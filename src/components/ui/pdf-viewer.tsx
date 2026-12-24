@@ -60,7 +60,7 @@ export function PdfViewer({ blob, onPage }: { blob: Blob; onPage?: (n: number) =
     if (cur) { setPage(Number(cur.dataset.p)); onPage?.(Number(cur.dataset.p)); }
   };
 
-  if (err) return <div className="p-6 text-center text-[13px] text-danger" dir="ltr">{err}</div>;
+  if (err) return <div className="p-6 text-center text-sm text-danger" dir="ltr">{err}</div>;
   return (
     <div className="relative h-[70vh] w-full">
       <div ref={wrap} onScroll={onScroll} className="flex h-full flex-col items-center gap-4 overflow-auto py-4">
@@ -70,10 +70,10 @@ export function PdfViewer({ blob, onPage }: { blob: Blob; onPage?: (n: number) =
       {doc && (
         <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-border bg-surface px-1.5 py-1 shadow-xl" dir="ltr">
           <button type="button" aria-label="−" onClick={() => setScale((s) => Math.max(0.5, +(s - 0.15).toFixed(2)))} className="u-press grid size-7 place-items-center rounded-full hover:bg-surface-2"><Minus className="size-4" /></button>
-          <span className="tabular w-12 text-center text-[12px] font-medium">{Math.round(scale * 100)}%</span>
+          <span className="tabular w-12 text-center text-xs font-medium">{Math.round(scale * 100)}%</span>
           <button type="button" aria-label="+" onClick={() => setScale((s) => Math.min(3, +(s + 0.15).toFixed(2)))} className="u-press grid size-7 place-items-center rounded-full hover:bg-surface-2"><Plus className="size-4" /></button>
           <span className="mx-1 h-4 w-px bg-border" />
-          <span className="tabular px-2 text-[12px] text-muted">{page} / {doc.numPages}</span>
+          <span className="tabular px-2 text-xs text-muted">{page} / {doc.numPages}</span>
         </div>
       )}
     </div>

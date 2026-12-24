@@ -69,10 +69,10 @@ export function CountBadge({ n, mini, tone = "warning" }: { n: number; mini?: bo
     <span
       key={pulse}
       className={[
-        "tabular inline-flex min-w-[18px] justify-center rounded-full px-1.5 text-[10.5px] font-bold leading-[18px]",
-        tone === "warning" ? "bg-warning text-black" : "bg-white/15 text-sidebar-strong",
-        pulse ? "u-badge-pulse" : "",
-        mini ? "absolute -top-1.5 -end-1.5 h-4 min-w-4 px-1 leading-4" : "",
+        "tabular inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 text-2xs font-bold leading-[18px]",
+        tone === "warning" ? "bg-gold text-black" : "bg-white/15 text-sidebar-strong",
+        "u-badge-pulse",
+        mini ? "!absolute -top-1.5 -end-1.5 !min-w-4 !px-1 !leading-4" : "",
       ].join(" ")}
       dir="ltr"
     >

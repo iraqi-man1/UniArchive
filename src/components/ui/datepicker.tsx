@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { cn, dateFromIso, isoFromDate, todayISO } from "../../lib/cn";
-import { fmtDate, useT } from "../../lib/i18n";
+import { useT } from "../../lib/i18n";
 import { usePrefs } from "../../lib/prefs";
 import { Popover } from "./popover";
 
@@ -27,16 +27,16 @@ export function DatePicker({
   const firstDay = lang === "ar" ? 6 : 1;
   const locale = lang === "ar" ? "ar-IQ-u-nu-latn" : "en-GB";
 
-  const weeks = useMemo(() => {
+  /** The days of the month, after the empty places of its first week. */
+  const cells = useMemo<(Date | null)[]>(() => {
     const y = view.getFullYear(), m = view.getMonth();
-    const first = new Date(y, m, 1);
-    const offset = (first.getDay() - firstDay + 7) % 7;
-    const start = new Date(y, m, 1 - offset);
-    return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    const offset = (new Date(y, m, 1).getDay() - firstDay + 7) % 7;
+    const days = new Date(y, m + 1, 0).getDate();
+    return [...Array<null>(offset).fill(null), ...Array.from({ length: days }, (_, i) => new Date(y, m, i + 1))];
   }, [view, firstDay]);
 
   const dayNames = useMemo(() => {
-    const f = new Intl.DateTimeFormat(locale, { weekday: "short" });
+    const f = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
     return Array.from({ length: 7 }, (_, i) => f.format(new Date(2024, 0, (firstDay + i) % 7))); // 2024-01-0w falls on weekday w
   }, [locale, firstDay]);
 
@@ -67,53 +67,47 @@ export function DatePicker({
           setOpen((o) => !o);
         }}
         className={cn(
-          "u-press flex w-full items-center gap-2 rounded-md border border-border-strong/80 bg-surface px-3 text-start text-sm outline-none hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40",
-          open && "border-accent ring-2 ring-ring/40",
-          size === "sm" ? "h-8 text-[13px]" : "h-9",
+          "inline-flex w-full items-center justify-between gap-2 rounded-md border border-border-strong bg-surface px-3 text-start text-sm outline-none transition-colors hover:border-border-strong focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-ring/40",
+          open && "border-accent ring-2 ring-ring/30",
+          size === "sm" ? "h-8 text-sm" : "h-9",
           className,
         )}
       >
+        <span className={cn("tabular min-w-0 flex-1 truncate", !value && "text-muted")}>{value ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(dateFromIso(value)) : (placeholder ?? t("common.choose"))}</span>
         <CalendarDays className="size-4 shrink-0 text-muted" />
-        <span className={cn("tabular min-w-0 flex-1 truncate", !value && "text-muted/80")}>{value ? fmtDate(value, lang) : (placeholder ?? t("common.choose"))}</span>
-        {clearable && value && (
-          <span role="button" tabIndex={-1} aria-label={t("common.clear")} onClick={(e) => { e.stopPropagation(); onChange(null); }} className="rounded p-0.5 text-muted hover:bg-surface-2 hover:text-fg">
-            <X className="size-3.5" />
-          </span>
-        )}
       </button>
-      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} width={284} className="p-3">
+      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} width={280} className="rounded-xl p-3">
         <div className="mb-2 flex items-center justify-between gap-2">
-          <button type="button" aria-label={t("common.back")} onClick={() => (mode === "days" ? shift(-1) : setView((v) => new Date(v.getFullYear() - 12, v.getMonth(), 1)))} className="u-press grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+          <button type="button" aria-label={t("common.back")} onClick={() => (mode === "days" ? shift(-1) : setView((v) => new Date(v.getFullYear() - 12, v.getMonth(), 1)))} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
             <Prev className="size-4" />
           </button>
-          <button type="button" onClick={() => setMode((m) => (m === "days" ? "years" : "days"))} className="u-press rounded-md px-2 py-1 text-[13.5px] font-semibold hover:bg-surface-2">
+          <button type="button" onClick={() => setMode((m) => (m === "days" ? "years" : "days"))} className="rounded-md px-2 py-1 text-sm font-semibold hover:bg-surface-2">
             {mode === "days" ? monthLabel : `${view.getFullYear() - 6} – ${view.getFullYear() + 5}`}
           </button>
-          <button type="button" aria-label={t("common.forward")} onClick={() => (mode === "days" ? shift(1) : setView((v) => new Date(v.getFullYear() + 12, v.getMonth(), 1)))} className="u-press grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-fg">
+          <button type="button" aria-label={t("common.forward")} onClick={() => (mode === "days" ? shift(1) : setView((v) => new Date(v.getFullYear() + 12, v.getMonth(), 1)))} className="rounded-md p-1.5 text-muted hover:bg-surface-2 hover:text-fg">
             <Next className="size-4" />
           </button>
         </div>
         {mode === "days" ? (
           <div role="grid" className="grid grid-cols-7 gap-0.5 text-center">
-            {dayNames.map((d) => (
-              <div key={d} className="pb-1 text-[11px] font-medium text-muted">{d}</div>
+            {dayNames.map((d, i) => (
+              <div key={i} className="py-1 text-2xs font-medium text-muted">{d}</div>
             ))}
-            {weeks.map((d) => {
+            {cells.map((d, i) => {
+              if (!d) return <span key={i} />;
               const iso = isoFromDate(d);
-              const inMonth = d.getMonth() === view.getMonth();
               const sel = iso === value;
               return (
                 <button
-                  key={iso}
+                  key={i}
                   type="button"
                   role="gridcell"
                   aria-selected={sel}
                   onClick={() => choose(d)}
                   className={cn(
-                    "u-press tabular grid h-8 place-items-center rounded-md text-[12.5px] transition-colors",
-                    !inMonth && "text-muted/50",
-                    sel ? "bg-accent font-semibold text-accent-fg" : "hover:bg-surface-2",
-                    !sel && iso === today && "font-semibold text-accent ring-1 ring-accent/40",
+                    "tabular h-8 rounded-md text-xs transition-colors hover:bg-surface-2",
+                    iso === today && "font-bold text-accent-strong",
+                    sel && "bg-accent text-accent-fg hover:bg-accent-hover",
                   )}
                 >
                   {d.getDate()}
@@ -128,7 +122,7 @@ export function DatePicker({
                 key={y}
                 type="button"
                 onClick={() => { setView(new Date(y, view.getMonth(), 1)); setMode("days"); }}
-                className={cn("u-press tabular h-9 rounded-md text-[13px] hover:bg-surface-2", y === view.getFullYear() && "bg-accent-soft font-semibold text-accent-strong")}
+                className={cn("tabular h-9 rounded-md text-sm transition-colors hover:bg-surface-2", y === view.getFullYear() && "bg-accent-soft font-semibold text-accent-strong")}
               >
                 {y}
               </button>
@@ -136,11 +130,12 @@ export function DatePicker({
           </div>
         )}
         <div className="mt-2 flex justify-between border-t border-border pt-2">
-          <button type="button" onClick={() => choose(new Date())} className="u-press rounded-md px-2 py-1 text-[12.5px] font-medium text-accent hover:bg-accent-soft">
+          <button type="button" onClick={() => choose(new Date())} className="rounded-md px-2 py-1 text-xs font-medium text-accent-strong hover:bg-accent-soft">
             {t("common.today")}
           </button>
-          {clearable && (
-            <button type="button" onClick={() => { onChange(null); setOpen(false); }} className="u-press rounded-md px-2 py-1 text-[12.5px] text-muted hover:bg-surface-2">
+          {clearable && value && (
+            <button type="button" onClick={() => { onChange(null); setOpen(false); btn.current?.focus(); }} className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted hover:bg-surface-2">
+              <X className="size-3.5" />
               {t("common.clear")}
             </button>
           )}

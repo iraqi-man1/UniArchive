@@ -8,7 +8,8 @@ import { prefersReducedMotion, stepZoom, usePrefs, type NavLayout } from "../../
 import { useRouter } from "../../lib/router";
 import { redo, undo } from "../../lib/store";
 import { toast, useMenu, useOverlay } from "../../lib/ui";
-import { Dock, SideBar, TitleBar, TopBar } from "./nav";
+import { Dock } from "./dock";
+import { ArrangeHint, SideBar, TitleBar, TopBar } from "./nav";
 import { zoomFactor } from "../ui/popover";
 
 /* ───────────── Auto-hide wrapper: waits off-screen, slides in at the edge ───────────── */
@@ -26,24 +27,24 @@ function AutoHide({ edge, children }: { edge: "top" | "bottom" | "left" | "right
     window.addEventListener("pointermove", move);
     return () => window.removeEventListener("pointermove", move);
   }, [edge]);
-  const hideSoon = () => { timer.current = window.setTimeout(() => { if (!useOverlay.getState().arrange) setShown(false); }, 400); };
-  const off = { top: "translateY(-105%)", bottom: "translateY(120%)", left: "translateX(-105%)", right: "translateX(105%)" }[edge];
+  const hideSoon = () => { timer.current = window.setTimeout(() => { if (!useOverlay.getState().arrange) setShown(false); }, 380); };
+  const off = { top: "translateY(-110%)", bottom: "translateY(140px)", left: "translateX(-105%)", right: "translateX(105%)" }[edge];
   const pos = {
     top: "top-0 inset-x-0",
-    bottom: "bottom-3 inset-x-0 flex justify-center pointer-events-none",
+    bottom: "bottom-0 inset-x-0",
     left: "left-0 inset-y-0",
     right: "right-0 inset-y-0",
   }[edge];
-  const line = { top: "top-0 inset-x-0 h-[3px]", bottom: "bottom-0 inset-x-0 h-[3px]", left: "left-0 inset-y-0 w-[3px]", right: "right-0 inset-y-0 w-[3px]" }[edge];
+  const line = { top: "top-0 inset-x-1/3 h-[3px]", bottom: "bottom-0 inset-x-1/3 h-[3px]", left: "left-0 inset-y-1/3 w-[3px]", right: "right-0 inset-y-1/3 w-[3px]" }[edge];
   return (
     <>
-      <div className={cn("no-print pointer-events-none fixed z-40 bg-accent transition-opacity duration-200", line, shown ? "opacity-0" : "opacity-70")} style={edge === "top" && isTauri ? { top: 32 } : undefined} />
+      <div className={cn("no-print pointer-events-none fixed z-40 rounded-full bg-accent/60 transition-opacity duration-300", line, shown ? "opacity-0" : "opacity-100")} style={edge === "top" && isTauri ? { top: 32 } : undefined} />
       <div
         ref={ref}
         onPointerEnter={() => window.clearTimeout(timer.current)}
         onPointerLeave={hideSoon}
-        className={cn("nav-auto fixed z-40", pos)}
-        style={{ transform: shown ? "none" : off, opacity: shown ? 1 : 0, ...(edge === "top" && isTauri ? { top: 32 } : {}) }}
+        className={cn("fixed z-40 transition-transform duration-[420ms] ease-[var(--ease-out)]", pos, shown && edge !== "bottom" && "shadow-2xl")}
+        style={{ transform: shown ? "none" : off, ...(edge === "top" && isTauri ? { top: 32 } : {}) }}
       >
         {children}
       </div>
@@ -86,16 +87,14 @@ function SwipeNav() {
     return () => window.removeEventListener("wheel", wheel);
   }, [rtl]);
   if (!s || s.p < 0.08) return null;
-  const atStart = s.dir === "back";
-  const Arrow = (s.dir === "back") !== rtl ? ArrowLeft : ArrowRight;
+  const left = (s.dir === "back") !== rtl; // the back arrow is on the left edge in English, the right in Arabic
+  const Arrow = left ? ArrowLeft : ArrowRight;
   return (
-    <div
-      className={cn("no-print pointer-events-none fixed top-1/2 z-[960] grid size-12 -translate-y-1/2 place-items-center rounded-full bg-surface shadow-xl", atStart ? "start-0" : "end-0")}
-      style={{ marginInline: `${-48 + s.p * 72}px`, background: `conic-gradient(var(--accent) ${s.p}turn, var(--surface) 0)` }}
-    >
-      <span className={cn("grid size-10 place-items-center rounded-full", s.p >= 1 ? "bg-accent text-accent-fg" : "bg-surface text-fg")}>
-        <Arrow className="size-5" />
-      </span>
+    <div className={cn("no-print pointer-events-none fixed top-1/2 z-[960]", left ? "left-0" : "right-0")} style={{ transform: `translate(${(left ? 1 : -1) * (s.p * 56 - 40)}px, -50%)` }}>
+      <div className={cn("flex size-12 items-center justify-center rounded-full shadow-xl transition-colors duration-150", s.p >= 1 ? "bg-accent text-accent-fg" : "bg-surface text-fg")}
+        style={{ background: s.p < 1 ? `conic-gradient(var(--accent) ${s.p * 100}%, var(--surface) 0)` : undefined }}>
+        <span className="flex size-10 items-center justify-center rounded-full bg-surface"><Arrow className={cn("size-5", s.p >= 1 && "text-accent")} /></span>
+      </div>
     </div>
   );
 }
@@ -169,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   let bar: ReactNode = null;
   if (!focus) {
     if (pos === "top") bar = auto ? <AutoHide edge="top"><TopBar auto /></AutoHide> : <TopBar />;
-    else if (pos === "bottom") bar = auto ? <AutoHide edge="bottom"><Dock auto /></AutoHide> : null;
+    else if (pos === "bottom") bar = auto ? <AutoHide edge="bottom"><Dock /></AutoHide> : <Dock />;
     else bar = auto ? <AutoHide edge={sideEdge(pos)}><div className="h-screen"><SideBar side={pos} auto /></div></AutoHide> : <SideBar side={pos} />;
   }
 
@@ -181,22 +180,19 @@ export function AppShell({ children }: { children: ReactNode }) {
         <main ref={mainRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto" style={{ scrollbarGutter: "stable", viewTransitionName: "main" }}>
           {children}
         </main>
-        {!focus && pos === "bottom" && !auto && (
-          <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center">
-            <Dock />
-          </div>
-        )}
       </div>
       {focus && (
         <button
           type="button"
           onClick={() => useRouter.getState().setFocus(false)}
-          className={cn("u-pop u-press no-print fixed end-4 z-50 flex items-center gap-1.5 rounded-full bg-sidebar px-3 py-1.5 text-[12px] font-medium text-sidebar-strong shadow-xl", showTitle ? "top-11" : "top-3")}
+          className={cn("u-pop u-press no-print fixed end-4 z-50 flex items-center gap-2 rounded-full border border-border bg-surface/90 px-3 py-1.5 text-xs text-muted shadow-lg backdrop-blur hover:text-fg", showTitle ? "top-11" : "top-3")}
         >
           <Minimize2 className="size-3.5" />
           {t("nav.exitFocus")}
+          <span dir="ltr" className="rounded border border-border px-1 text-2xs">Esc</span>
         </button>
       )}
+      {!focus && <ArrangeHint />}
       <SwipeNav />
     </div>
   );

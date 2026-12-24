@@ -18,7 +18,7 @@ import { Select } from "../components/ui/select";
 import { DatePicker } from "../components/ui/datepicker";
 import { Switch } from "../components/ui/toggles";
 import { EmptyState } from "../components/ui/empty";
-import { SkeletonRows } from "../components/ui/skeleton";
+import { TableSkeleton } from "../components/ui/skeleton";
 import { Dot } from "../components/ui/badge";
 import { DocTable, DropOverlay, useFileDrop } from "./common";
 import { usePrefs } from "../lib/prefs";
@@ -133,7 +133,7 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
           <Button variant={showFilters || activeFilters ? "subtle" : "secondary"} onClick={() => setShowFilters((s) => !s)}>
             <SlidersHorizontal />
             {t("common.filter")}
-            {activeFilters > 0 && <span className="tabular rounded-full bg-accent px-1.5 text-[11px] leading-[18px] text-accent-fg">{activeFilters}</span>}
+            {activeFilters > 0 && <span className="tabular rounded-full bg-accent px-1.5 text-2xs leading-[18px] text-accent-fg">{activeFilters}</span>}
           </Button>
         </div>
         {showFilters && (
@@ -161,7 +161,7 @@ export function DocumentsPage({ preset }: { preset: Preset }) {
 
       <Card className="overflow-hidden">
         {!ready ? (
-          <SkeletonRows />
+          <TableSkeleton className="rounded-none border-0" />
         ) : base.length === 0 ? (
           <EmptyState
             title={t("list.empty")}
